@@ -720,11 +720,11 @@ export function MiddleWordBoard({
         {/* Boundary Track (Distinct from guess history) */}
         <div className="mt-4 space-y-2.5">
           {/* Lower Boundary (alphabetically earlier) */}
-          <div className="rounded-xl border border-[#D5E1DA] bg-white px-4 py-3 text-center">
-            <div className="flex items-center justify-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#1D5694]">
-              <span>Earlier Boundary (A →)</span>
+          <div className="rounded-xl border border-[#E5EDE8] bg-white/90 px-4 py-3 text-center">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-[#1D5694]">
+              Earlier Boundary (A →)
             </div>
-            <div className="mt-0.5 break-words font-[family-name:var(--font-display)] text-[28px] font-bold leading-tight tracking-tight text-[#172D24] sm:text-[34px]">
+            <div className="mt-0.5 break-words font-[family-name:var(--font-display)] text-[26px] font-bold leading-tight tracking-tight text-[#172D24] sm:text-[32px]">
               {gameState.lower}
             </div>
           </div>
@@ -736,7 +736,7 @@ export function MiddleWordBoard({
                 ? "border-[#267653] bg-[#E8F5EE]"
                 : gameState.status === "lost"
                   ? "border-[#B42318]/40 bg-[#FEF3F2]"
-                  : "border-dashed border-[#267653]/50 bg-white/80"
+                  : "border-dashed border-[#267653]/60 bg-white"
             }`}
           >
             <div className="flex flex-wrap items-center justify-center gap-2 text-xs font-semibold">
@@ -777,13 +777,13 @@ export function MiddleWordBoard({
             ) : null}
           </div>
 
-          {/* Upper Boundary (alphabetically later) */}
-          <div className="rounded-xl border border-[#D5E1DA] bg-white px-4 py-3 text-center">
-            <div className="mt-0.5 break-words font-[family-name:var(--font-display)] text-[28px] font-bold leading-tight tracking-tight text-[#172D24] sm:text-[34px]">
-              {gameState.upper}
+          {/* Upper Boundary (alphabetically later) — label consistently above word */}
+          <div className="rounded-xl border border-[#E5EDE8] bg-white/90 px-4 py-3 text-center">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-[#7A4B08]">
+              Later Boundary (→ Z)
             </div>
-            <div className="mt-0.5 flex items-center justify-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#7A4B08]">
-              <span>Later Boundary (→ Z)</span>
+            <div className="mt-0.5 break-words font-[family-name:var(--font-display)] text-[26px] font-bold leading-tight tracking-tight text-[#172D24] sm:text-[32px]">
+              {gameState.upper}
             </div>
           </div>
         </div>
@@ -809,14 +809,14 @@ export function MiddleWordBoard({
                   setInputValue(e.target.value);
                   if (errorMessage) setErrorMessage(null);
                 }}
-                placeholder="Enter a word"
+                placeholder="Type a word between the boundaries…"
                 aria-invalid={Boolean(errorMessage)}
                 aria-describedby={errorMessage ? "guess-error" : undefined}
-                className="min-h-12 w-full flex-1 rounded-xl border border-[#C2D4CA] bg-white px-4 font-medium text-[#172D24] placeholder:text-[#6B8278] focus:border-[#267653]"
+                className="min-h-13 w-full flex-1 rounded-xl border-2 border-[#172D24] bg-white px-4 font-semibold text-[#172D24] shadow-xs placeholder:font-normal placeholder:text-[#6B8278] focus:border-[#267653]"
               />
               <button
                 type="submit"
-                className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-xl bg-[#267653] px-6 text-base font-bold text-white transition hover:bg-[#1D5D41] active:scale-[0.99] sm:w-auto"
+                className="inline-flex min-h-13 shrink-0 items-center justify-center rounded-xl bg-[#267653] px-7 text-base font-bold text-white shadow-xs transition hover:bg-[#1D5D41] active:scale-[0.99] sm:w-auto"
               >
                 Guess
               </button>

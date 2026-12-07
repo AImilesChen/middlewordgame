@@ -55,6 +55,10 @@ html[data-theme="dark"] .bg-\[\#F3F6F4\] {
   background-color: #182621 !important;
 }
 
+html[data-theme="dark"] .bg-\[\#E9F0EC\] {
+  background-color: #14201b !important;
+}
+
 html[data-theme="dark"] .bg-\[\#E5EDE8\] {
   background-color: #21342d !important;
 }
