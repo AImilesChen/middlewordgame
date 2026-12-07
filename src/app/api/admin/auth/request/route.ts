@@ -31,7 +31,7 @@ export async function POST(request: Request) {
     const { kv } = await getCommunityKv();
     if (await kv.get(ADMIN_OTP_RATE_KV_KEY)) {
       return NextResponse.json(
-        { error: "A login code was just sent. Please wait 45 seconds before requesting another." },
+        { error: "A login code was just sent. Please wait 60 seconds before requesting another." },
         { status: 429 }
       );
     }
@@ -59,20 +59,20 @@ export async function POST(request: Request) {
     });
 
     try {
-      const { EmailMessage } = await import("cloudflare:email");
+      const { EmailMessage } = await import(/* webpackIgnore: true */ "cloudflare:email");
       const raw = buildOtpEmailRaw(code);
       const msg = new EmailMessage(ADMIN_FROM_EMAIL, ADMIN_ALLOWED_EMAIL, raw);
       await emailBinding.send(msg);
     } catch (err) {
       // Clear rate limit so the owner can retry immediately once destination is verified
       await kv.delete?.(ADMIN_OTP_RATE_KV_KEY);
-      const detail = err instanceof Error ? err.message : "";
+      const detail = err instanceof Error ? err.message : String(err ?? "");
       const needsVerify = /not verified|destination/i.test(detail);
       return NextResponse.json(
         {
           error: needsVerify
             ? "Please click the Cloudflare Email Routing verification link sent to veryhappygou@gmail.com first, then request a login code again."
-            : "Could not send login email right now. Please make sure veryhappygou@gmail.com is verified in Cloudflare Email Routing and try again.",
+            : `Could not send login email right now (${detail || "delivery error"}). Please make sure veryhappygou@gmail.com is verified in Cloudflare Email Routing and try again.`,
         },
         { status: 503 }
       );
