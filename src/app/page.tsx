@@ -260,35 +260,29 @@ export default function HomePage() {
       {/* =========================================================
           ABOVE-THE-FOLD: EDITORIAL HEADER + SPACIOUS GAME STAGE
          ========================================================= */}
-      <section className="bg-white pb-16 pt-6 sm:pb-20 sm:pt-10">
+      <section className="bg-white pb-12 pt-4 sm:pb-16 sm:pt-5">
         <div className="mx-auto max-w-[920px] px-4 sm:px-6">
-          {/* Editorial Masthead aligned with Stage */}
-          <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+          {/* Compact Editorial Masthead aligned with Stage */}
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-[#267653]">
-                — Daily Word Puzzle —
-              </p>
-              <h1 className="mt-1.5 font-[family-name:var(--font-display)] text-[38px] font-bold leading-[1.05] tracking-tight text-[#172D24] sm:text-[52px]">
+              <h1 className="font-[family-name:var(--font-display)] text-[34px] font-bold leading-[1.05] tracking-tight text-[#172D24] sm:text-[46px]">
                 Middle Word Game<span className="text-[#267653]">.</span>
               </h1>
-              <p className="mt-2.5 max-w-xl text-base leading-relaxed text-[#4A6359] sm:text-lg">
-                Somewhere between two alphabetical words is the hidden answer you&apos;re looking
-                for. Free to play daily or unlimited—no sign-up.
+              <p className="mt-1.5 text-sm text-[#4A6359] sm:text-base">
+                Somewhere between two alphabetical words is the one you&apos;re looking for.
               </p>
             </div>
 
-            {/* Clean Editorial Challenge Stamp (Desktop/Tablet) */}
-            <div className="hidden h-24 w-24 shrink-0 flex-col items-center justify-center rounded-full border-2 border-dashed border-[#D5E1DA] bg-[#F3F6F4] text-center sm:flex">
-              <span className="text-[9px] font-bold uppercase tracking-widest text-[#4A6359]">
-                The Goal
+            {/* Compact Editorial Challenge Stamp */}
+            <div className="hidden h-20 w-20 shrink-0 flex-col items-center justify-center rounded-full border-2 border-dashed border-[#D5E1DA] bg-[#F3F6F4] text-center sm:flex">
+              <span className="text-[8px] font-bold uppercase tracking-widest text-[#4A6359]">
+                Goal
               </span>
-              <span className="font-[family-name:var(--font-display)] text-2xl font-bold leading-none text-[#267653]">
+              <span className="font-[family-name:var(--font-display)] text-xl font-bold leading-none text-[#267653]">
                 10
               </span>
-              <span className="mt-0.5 text-[10px] font-semibold leading-tight text-[#4A6359]">
-                guesses to
-                <br />
-                find it
+              <span className="mt-0.5 text-[9px] font-semibold leading-tight text-[#4A6359]">
+                guesses
               </span>
             </div>
           </div>

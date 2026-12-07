@@ -643,17 +643,17 @@ export function MiddleWordBoard({
       }`}
     >
       {/* Outer Editorial Stage Frame */}
-      <div className="rounded-3xl border border-[#D5E1DA] bg-white p-3.5 shadow-sm sm:p-5">
+      <div className="rounded-3xl border border-[#D5E1DA] bg-white p-3 shadow-sm sm:p-4">
         {/* Stage Header Strip */}
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1">
+        <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 px-1">
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#267653]">
             <span aria-hidden="true">✦</span>
             <span>
               {mode === "daily"
-                ? `The Daily Word Hunt · #${String(puzzle.puzzleNumber ?? 1).padStart(3, "0")}`
+                ? `Daily #${String(puzzle.puzzleNumber ?? 1).padStart(3, "0")}`
                 : mode === "archive"
-                  ? `Archive Puzzle · #${String(puzzle.puzzleNumber ?? 1).padStart(3, "0")}`
-                  : `Unlimited Word Hunt · ${DIFFICULTY_CONFIGS[puzzle.difficulty].label}`}
+                  ? `Archive #${String(puzzle.puzzleNumber ?? 1).padStart(3, "0")}`
+                  : `Unlimited · ${DIFFICULTY_CONFIGS[puzzle.difficulty].label}`}
             </span>
           </div>
           <div className="flex items-center gap-3 text-xs font-semibold text-[#4A6359]">
@@ -720,7 +720,7 @@ export function MiddleWordBoard({
         {/* Inner Calm Puzzle Canvas */}
         <section
           aria-label="Middle Word Game board"
-          className="relative overflow-hidden rounded-2xl bg-[#F3F6F4] px-4 py-6 sm:px-8 sm:py-8"
+          className="relative overflow-hidden rounded-2xl bg-[#F3F6F4] px-4 py-4 sm:px-7 sm:py-5"
         >
           <ConfettiBurst active={showConfetti} />
 
@@ -729,18 +729,18 @@ export function MiddleWordBoard({
             {liveAnnouncement}
           </div>
 
-          {/* Top Centered Controls Strip (Mode / Difficulty + Guesses Left + Streak + Hint) */}
-          <div className="mx-auto flex max-w-[560px] flex-wrap items-center justify-center gap-2">
+          {/* Single Compact Control Row: Mode/Difficulty · Guesses · Streak · Hint · New */}
+          <div className="mx-auto flex max-w-[640px] flex-wrap items-center justify-center gap-2">
             {mode !== "archive" ? (
               <div
-                className="inline-flex rounded-xl border border-[#D5E1DA] bg-[#E9F0EC] p-1"
+                className="inline-flex rounded-xl border border-[#D5E1DA] bg-[#E9F0EC] p-0.5"
                 role="navigation"
                 aria-label="Game mode switch"
               >
                 <Link
                   href="/"
                   onClick={() => trackEvent("mode_switch", { to: "daily" })}
-                  className={`inline-flex min-h-9 items-center rounded-lg px-3.5 text-xs font-bold transition sm:text-sm ${
+                  className={`inline-flex min-h-8 items-center rounded-lg px-3 text-xs font-bold transition ${
                     mode === "daily"
                       ? "bg-white text-[#172D24] shadow-xs"
                       : "text-[#4A6359] hover:text-[#172D24]"
@@ -751,7 +751,7 @@ export function MiddleWordBoard({
                 <Link
                   href="/unlimited"
                   onClick={() => trackEvent("mode_switch", { to: "unlimited" })}
-                  className={`inline-flex min-h-9 items-center rounded-lg px-3.5 text-xs font-bold transition sm:text-sm ${
+                  className={`inline-flex min-h-8 items-center rounded-lg px-3 text-xs font-bold transition ${
                     mode === "unlimited"
                       ? "bg-white text-[#172D24] shadow-xs"
                       : "text-[#4A6359] hover:text-[#172D24]"
@@ -765,7 +765,7 @@ export function MiddleWordBoard({
             {/* Unlimited Difficulty Segmented Switch */}
             {mode === "unlimited" && !lockedDifficulty ? (
               <div
-                className="inline-flex rounded-xl border border-[#D5E1DA] bg-[#E9F0EC] p-1"
+                className="inline-flex rounded-xl border border-[#D5E1DA] bg-[#E9F0EC] p-0.5"
                 role="group"
                 aria-label="Select difficulty"
               >
@@ -778,7 +778,7 @@ export function MiddleWordBoard({
                       type="button"
                       onClick={() => handleSelectDifficulty(diff)}
                       aria-pressed={isActive}
-                      className={`min-h-9 rounded-lg px-3 text-xs font-bold transition sm:text-sm ${
+                      className={`min-h-8 rounded-lg px-2.5 text-xs font-bold transition ${
                         isActive
                           ? "bg-[#172D24] text-white shadow-xs"
                           : "text-[#4A6359] hover:text-[#172D24]"
@@ -792,27 +792,22 @@ export function MiddleWordBoard({
             ) : null}
 
             <span
-              className={`inline-flex min-h-10 items-center rounded-xl px-3.5 text-xs font-bold tabular-nums sm:text-sm ${
+              className={`inline-flex min-h-9 items-center rounded-xl px-3 text-xs font-bold tabular-nums ${
                 remainingGuesses <= 2 && !finished
                   ? "bg-[#FEF5E7] text-[#7A4B08]"
                   : "bg-[#E9F0EC] text-[#172D24]"
               }`}
             >
-              Guesses left: {remainingGuesses}/{puzzle.maxGuesses}
+              {remainingGuesses}/{puzzle.maxGuesses} left
             </span>
-          </div>
 
-          {/* Second Compact Row: Streak · Hint · New Word */}
-          <div className="mx-auto mt-2.5 flex max-w-[560px] flex-wrap items-center justify-center gap-2">
             <button
               type="button"
               onClick={() => openStatsModal(mode)}
               className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-[#E8F5EE] px-3 text-xs font-bold text-[#267653] transition hover:bg-[#267653] hover:text-white"
             >
               <IconChart className="h-3.5 w-3.5" />
-              <span>
-                {activeStatsBucket.gamesWon} solved · {activeStatsBucket.currentStreak} streak
-              </span>
+              <span>{activeStatsBucket.currentStreak} streak</span>
             </button>
 
             {!finished && puzzle.maxHints > 0 ? (
@@ -820,18 +815,18 @@ export function MiddleWordBoard({
                 type="button"
                 onClick={handleUseHint}
                 disabled={!canUseHint}
-                className={`inline-flex min-h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition ${
+                className={`inline-flex min-h-9 items-center gap-1 rounded-xl border px-3 text-xs font-bold transition ${
                   canUseHint
                     ? "border-[#E5A447] bg-[#FEF5E7] text-[#7A4B08] hover:bg-[#FDEBC8]"
                     : "cursor-not-allowed border-[#D5E1DA] bg-white/60 text-[#7A8F86]"
                 }`}
               >
                 <IconBulb className="h-3.5 w-3.5" />
-                <span>{hintsLeft > 0 ? `Use Hint (${hintsLeft} left)` : "No hints left"}</span>
+                <span>{hintsLeft > 0 ? `Hint (${hintsLeft})` : "No hints"}</span>
               </button>
             ) : !finished ? (
-              <span className="inline-flex min-h-9 items-center rounded-xl bg-white/80 px-3 text-xs font-semibold text-[#4A6359]">
-                Hard mode: No hints
+              <span className="inline-flex min-h-9 items-center rounded-xl bg-white/80 px-2.5 text-xs font-semibold text-[#4A6359]">
+                No hints
               </span>
             ) : null}
 
@@ -840,10 +835,10 @@ export function MiddleWordBoard({
                 type="button"
                 onClick={() => startFreshUnlimited(assets, difficulty)}
                 aria-label="New puzzle"
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[#D5E1DA] bg-white px-3 text-xs font-bold text-[#172D24] transition hover:border-[#267653] hover:text-[#267653]"
+                className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-[#D5E1DA] bg-white px-2.5 text-xs font-bold text-[#172D24] transition hover:border-[#267653] hover:text-[#267653]"
               >
                 <IconRefresh className="h-3.5 w-3.5" />
-                <span>New Word</span>
+                <span>New</span>
               </button>
             ) : null}
           </div>
@@ -881,24 +876,24 @@ export function MiddleWordBoard({
           {/* =====================================================
               CENTERPUZZLE TRACK: EARLIER → [INPUT IN MIDDLE] → LATER
              ===================================================== */}
-          <div className="mx-auto mt-7 max-w-[540px] space-y-3.5">
+          <div className="mx-auto mt-4 max-w-[540px] space-y-2.5">
             {/* Earlier Boundary Card */}
             <div className="overflow-hidden rounded-2xl border border-[#D5E1DA] bg-white shadow-xs">
-              <div className="h-1.5 w-full bg-[#E9F0EC]">
+              <div className="h-1 w-full bg-[#E9F0EC]">
                 <div
                   className="h-full rounded-r-full bg-[#387AC1] transition-all duration-300"
                   style={{ width: `${narrowedPct}%` }}
                 />
               </div>
-              <div className="flex items-center justify-between gap-3 px-5 py-4">
+              <div className="flex items-center justify-between gap-3 px-5 py-3">
                 <div className="min-w-0">
-                  <div className="break-words font-[family-name:var(--font-display)] text-[26px] font-bold uppercase leading-tight tracking-tight text-[#172D24] sm:text-[32px]">
+                  <div className="break-words font-[family-name:var(--font-display)] text-[24px] font-bold uppercase leading-tight tracking-tight text-[#172D24] sm:text-[30px]">
                     {gameState.lower}
                   </div>
                 </div>
                 <div className="shrink-0 text-right">
                   <span className="inline-block rounded-md bg-[#EDF5FC] px-2.5 py-1 text-[11px] font-bold text-[#1D5694]">
-                    alphabetically before
+                    before
                   </span>
                 </div>
               </div>
@@ -910,7 +905,7 @@ export function MiddleWordBoard({
                 <label htmlFor="guess-input" className="sr-only">
                   Enter a word between {gameState.lower} and {gameState.upper}
                 </label>
-                <div className="relative flex items-center rounded-2xl border-2 border-[#267653] bg-white p-1.5 shadow-sm focus-within:ring-4 focus-within:ring-[#267653]/15">
+                <div className="relative flex items-center rounded-2xl border-2 border-[#267653] bg-white p-1 shadow-sm focus-within:ring-4 focus-within:ring-[#267653]/15">
                   <input
                     ref={inputRef}
                     id="guess-input"
@@ -928,46 +923,44 @@ export function MiddleWordBoard({
                     placeholder="Guess the middle word"
                     aria-invalid={Boolean(errorMessage)}
                     aria-describedby={errorMessage ? "guess-error" : undefined}
-                    className="min-h-13 w-full flex-1 bg-transparent px-4 text-lg font-semibold text-[#172D24] placeholder:font-normal placeholder:text-[#6B8278] focus:outline-none"
+                    className="min-h-12 w-full flex-1 bg-transparent px-4 text-lg font-semibold text-[#172D24] placeholder:font-normal placeholder:text-[#6B8278] focus:outline-none"
                   />
                   <button
                     type="submit"
                     aria-label="Submit guess"
-                    className="inline-flex h-12 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#267653] px-4 text-sm font-bold text-white transition hover:bg-[#1D5D41] active:scale-[0.98]"
+                    className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#267653] px-4 text-sm font-bold text-white transition hover:bg-[#1D5D41] active:scale-[0.98]"
                   >
                     <span>Guess</span>
                     <IconArrowRight className="h-4 w-4" />
                   </button>
                 </div>
 
-                {/* Live Candidate Count + Active Hints */}
-                <div className="mt-2 flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-[#4A6359]">
+                {/* Compact Candidate Count + Active Hints inline */}
+                <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-[#4A6359]">
                   <span className="font-semibold tabular-nums">
                     {remainingCandidates.toLocaleString()}{" "}
-                    {remainingCandidates === 1 ? "word" : "words"} between boundaries
+                    {remainingCandidates === 1 ? "word" : "words"} between
                   </span>
-                  <span>Invalid guesses never cost a turn</span>
+                  {gameState.hints.length > 0 ? (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {gameState.hints.map((h) => (
+                        <span
+                          key={h.kind}
+                          className="inline-flex items-center gap-1 rounded-md border border-[#E5A447] bg-[#FEF5E7] px-2 py-0.5 text-[11px] font-bold text-[#7A4B08]"
+                        >
+                          <IconBulb className="h-3 w-3" />
+                          <span>{h.value}</span>
+                        </span>
+                      ))}
+                    </div>
+                  ) : null}
                 </div>
-
-                {gameState.hints.length > 0 ? (
-                  <div className="mt-2.5 flex flex-wrap items-center justify-center gap-1.5">
-                    {gameState.hints.map((h) => (
-                      <span
-                        key={h.kind}
-                        className="inline-flex items-center gap-1 rounded-lg border border-[#E5A447] bg-[#FEF5E7] px-3 py-1 text-xs font-bold text-[#7A4B08]"
-                      >
-                        <IconBulb className="h-3.5 w-3.5" />
-                        <span>{h.value}</span>
-                      </span>
-                    ))}
-                  </div>
-                ) : null}
 
                 {errorMessage ? (
                   <p
                     id="guess-error"
                     role="alert"
-                    className="mt-2.5 flex items-center gap-1.5 rounded-xl bg-[#FEF3F2] px-3.5 py-2.5 text-sm font-semibold text-[#B42318]"
+                    className="mt-2 flex items-center gap-1.5 rounded-xl bg-[#FEF3F2] px-3.5 py-2 text-sm font-semibold text-[#B42318]"
                   >
                     <IconAlert className="h-4 w-4 shrink-0" />
                     <span>{errorMessage}</span>
@@ -977,7 +970,7 @@ export function MiddleWordBoard({
             ) : (
               /* Revealed Answer Card right in the middle slot */
               <div
-                className={`rounded-2xl border-2 px-5 py-4 text-center shadow-xs ${
+                className={`rounded-2xl border-2 px-5 py-3.5 text-center shadow-xs ${
                   gameState.status === "won"
                     ? "border-[#267653] bg-[#E8F5EE]"
                     : "border-[#B42318]/40 bg-[#FEF3F2]"
@@ -993,7 +986,7 @@ export function MiddleWordBoard({
                     <span className="text-[#B42318]">Hidden Word Revealed</span>
                   )}
                 </div>
-                <div className="mt-1 break-words font-[family-name:var(--font-display)] text-[32px] font-bold uppercase tracking-tight text-[#172D24] sm:text-[38px]">
+                <div className="mt-0.5 break-words font-[family-name:var(--font-display)] text-[30px] font-bold uppercase tracking-tight text-[#172D24] sm:text-[36px]">
                   {puzzle.target}
                 </div>
               </div>
@@ -1001,21 +994,21 @@ export function MiddleWordBoard({
 
             {/* Later Boundary Card */}
             <div className="overflow-hidden rounded-2xl border border-[#D5E1DA] bg-white shadow-xs">
-              <div className="h-1.5 w-full bg-[#E9F0EC]">
+              <div className="h-1 w-full bg-[#E9F0EC]">
                 <div
                   className="h-full rounded-r-full bg-[#267653] transition-all duration-300"
                   style={{ width: `${narrowedPct}%` }}
                 />
               </div>
-              <div className="flex items-center justify-between gap-3 px-5 py-4">
+              <div className="flex items-center justify-between gap-3 px-5 py-3">
                 <div className="min-w-0">
-                  <div className="break-words font-[family-name:var(--font-display)] text-[26px] font-bold uppercase leading-tight tracking-tight text-[#172D24] sm:text-[32px]">
+                  <div className="break-words font-[family-name:var(--font-display)] text-[24px] font-bold uppercase leading-tight tracking-tight text-[#172D24] sm:text-[30px]">
                     {gameState.upper}
                   </div>
                 </div>
                 <div className="shrink-0 text-right">
                   <span className="inline-block rounded-md bg-[#FEF5E7] px-2.5 py-1 text-[11px] font-bold text-[#7A4B08]">
-                    alphabetically after
+                    after
                   </span>
                 </div>
               </div>
@@ -1123,18 +1116,51 @@ export function MiddleWordBoard({
             </div>
           ) : null}
 
-          {/* Subtle Round Caption */}
-          <p className="mx-auto mt-6 max-w-[460px] text-center text-xs leading-relaxed text-[#4A6359]">
-            {mode === "daily"
-              ? `Today's round · ${puzzle.date} · the same board for every player worldwide until 00:00 UTC.`
-              : mode === "archive"
-                ? `Archive round · ${puzzle.date} UTC · saved separately without changing your Daily streak.`
-                : `Unlimited ${DIFFICULTY_CONFIGS[puzzle.difficulty].label} round · avoids your last 50 played words.`}
-          </p>
+          {/* Canvas Bottom Interior Corners: Give up & Challenge a friend */}
+          <div className="mx-auto mt-3.5 flex max-w-[540px] flex-wrap items-center justify-between gap-3 text-xs font-semibold">
+            {!finished ? (
+              !confirmGiveUp ? (
+                <button
+                  type="button"
+                  onClick={() => setConfirmGiveUp(true)}
+                  className="text-[#4A6359] underline-offset-4 transition hover:text-[#B42318] hover:underline"
+                >
+                  Give up
+                </button>
+              ) : (
+                <div className="flex items-center gap-2">
+                  <span className="text-[#B42318]">Reveal answer?</span>
+                  <button
+                    type="button"
+                    onClick={handleConfirmGiveUp}
+                    className="rounded-lg bg-[#B42318] px-2.5 py-1 font-bold text-white hover:bg-[#912018]"
+                  >
+                    Yes, reveal
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmGiveUp(false)}
+                    className="rounded-lg border border-[#D5E1DA] bg-white px-2.5 py-1 text-[#172D24]"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              )
+            ) : (
+              <span className="text-[#4A6359]">Round finished</span>
+            )}
+
+            <Link
+              href="/challenge"
+              className="text-[#4A6359] underline-offset-4 transition hover:text-[#267653] hover:underline"
+            >
+              Challenge a friend →
+            </Link>
+          </div>
 
           {/* Guess History (Newest First) */}
           {gameState.guesses.length > 0 ? (
-            <div className="mx-auto mt-6 max-w-[540px] border-t border-[#D5E1DA] pt-4">
+            <div className="mx-auto mt-4 max-w-[540px] border-t border-[#D5E1DA] pt-3.5">
               <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-[#4A6359]">
                 <span>Guess History ({gameState.guesses.length})</span>
                 <span>Dictionary Distance</span>
@@ -1190,59 +1216,17 @@ export function MiddleWordBoard({
               </ol>
             </div>
           ) : null}
-
-          {/* Canvas Bottom Interior Corners: Give up & Challenge a friend */}
-          <div className="mx-auto mt-7 flex max-w-[540px] flex-wrap items-center justify-between gap-3 pt-2 text-xs font-semibold">
-            {!finished ? (
-              !confirmGiveUp ? (
-                <button
-                  type="button"
-                  onClick={() => setConfirmGiveUp(true)}
-                  className="text-[#4A6359] underline-offset-4 transition hover:text-[#B42318] hover:underline"
-                >
-                  Give up
-                </button>
-              ) : (
-                <div className="flex items-center gap-2">
-                  <span className="text-[#B42318]">Reveal answer?</span>
-                  <button
-                    type="button"
-                    onClick={handleConfirmGiveUp}
-                    className="rounded-lg bg-[#B42318] px-2.5 py-1 font-bold text-white hover:bg-[#912018]"
-                  >
-                    Yes, reveal
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setConfirmGiveUp(false)}
-                    className="rounded-lg border border-[#D5E1DA] bg-white px-2.5 py-1 text-[#172D24]"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              )
-            ) : (
-              <span className="text-[#4A6359]">Round finished</span>
-            )}
-
-            <Link
-              href="/challenge"
-              className="text-[#4A6359] underline-offset-4 transition hover:text-[#267653] hover:underline"
-            >
-              Challenge a friend →
-            </Link>
-          </div>
         </section>
 
         {/* Bottom Utility Bar: Like · Share · Fullscreen */}
-        <div className="mt-3.5 flex flex-wrap items-center justify-between gap-3 px-1">
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 px-1">
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={handleToggleLike}
               disabled={likeBusy}
               aria-pressed={hasLiked}
-              className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl border px-3.5 text-xs font-bold transition sm:text-sm ${
+              className={`inline-flex min-h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition ${
                 hasLiked
                   ? "border-[#267653] bg-[#E8F5EE] text-[#267653]"
                   : "border-[#D5E1DA] bg-white text-[#172D24] hover:border-[#267653]"
@@ -1258,7 +1242,7 @@ export function MiddleWordBoard({
             <button
               type="button"
               onClick={handleBarShare}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#D5E1DA] bg-white px-3.5 text-xs font-bold text-[#172D24] transition hover:border-[#267653] sm:text-sm"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[#D5E1DA] bg-white px-3 text-xs font-bold text-[#172D24] transition hover:border-[#267653]"
             >
               <IconShare className="h-4 w-4" />
               <span>Share</span>
@@ -1268,7 +1252,7 @@ export function MiddleWordBoard({
               <button
                 type="button"
                 onClick={handleToggleFullscreen}
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#D5E1DA] bg-white px-3.5 text-xs font-bold text-[#172D24] transition hover:border-[#267653] sm:text-sm"
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[#D5E1DA] bg-white px-3 text-xs font-bold text-[#172D24] transition hover:border-[#267653]"
               >
                 <IconMaximize className="h-4 w-4" />
                 <span>{isFullscreen ? "Exit Fullscreen" : "Fullscreen"}</span>
@@ -1280,9 +1264,7 @@ export function MiddleWordBoard({
             ) : null}
           </div>
 
-          <span className="text-xs text-[#4A6359]">
-            79,576 English words · independent alphabetical word hunt
-          </span>
+          <span className="text-xs text-[#4A6359]">Resets 00:00 UTC</span>
         </div>
       </div>
     </div>
