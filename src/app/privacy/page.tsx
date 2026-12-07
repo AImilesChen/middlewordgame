@@ -15,7 +15,7 @@ export default function PrivacyPolicyPage() {
       <h1 className="font-[family-name:var(--font-display)] text-3xl font-bold tracking-tight text-[#172D24] sm:text-4xl">
         Privacy Policy
       </h1>
-      <p className="mt-2 text-sm text-[#4A6359]">Last updated: December 6, 2026</p>
+      <p className="mt-2 text-sm text-[#4A6359]">Last updated: December 7, 2026</p>
 
       <div className="mt-8 space-y-7 text-sm leading-relaxed text-[#4A6359] sm:text-base">
         <section>
@@ -71,7 +71,7 @@ export default function PrivacyPolicyPage() {
           <h2 className="font-[family-name:var(--font-display)] text-xl font-bold text-[#172D24]">
             4. Cookies &amp; Third-Party Services
           </h2>
-          <p className="mt-2">We rely on the following infrastructure provider:</p>
+          <p className="mt-2">We rely on the following infrastructure and analytics providers:</p>
           <ul className="mt-2 list-disc space-y-2 pl-5">
             <li>
               <strong className="text-[#172D24]">Cloudflare (Hosting, CDN, DNS, Security, and Email Routing):</strong>{" "}
@@ -79,12 +79,25 @@ export default function PrivacyPolicyPage() {
               forwards incoming support emails. Cloudflare may set strictly necessary technical
               security cookies where required to mitigate bot traffic.
             </li>
+            <li>
+              <strong className="text-[#172D24]">Ahrefs Web Analytics:</strong> Collects aggregated,
+              privacy-friendly traffic and referral metrics without storing personal user profiles.
+            </li>
+            <li>
+              <strong className="text-[#172D24]">Google Tag Manager &amp; Google Analytics (GA4):</strong>{" "}
+              Measures aggregated page views, game completion rates, and feature usage. We never
+              send your typed word guesses or personally identifiable information in analytics events.
+            </li>
+            <li>
+              <strong className="text-[#172D24]">Microsoft Clarity:</strong> Provides aggregated
+              usability insights (such as click heatmaps and anonymized interaction patterns) to
+              improve mobile and desktop playability.
+            </li>
           </ul>
           <p className="mt-3">
-            MiddleWordGame.win does not currently run third-party advertising networks or cross-site
-            tracking cookies. If we introduce analytics or advertising services in a future update,
-            we will update this Privacy Policy before enabling them and implement any required
-            consent controls.
+            MiddleWordGame.win does not run third-party advertising networks or sell personal data.
+            You can block or clear analytics cookies at any time through your browser settings or
+            privacy extensions, and the game will continue to work normally.
           </p>
         </section>
 
