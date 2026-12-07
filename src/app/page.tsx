@@ -260,28 +260,28 @@ export default function HomePage() {
       {/* =========================================================
           ABOVE-THE-FOLD: EDITORIAL HEADER + SPACIOUS GAME STAGE
          ========================================================= */}
-      <section className="bg-white pb-10 pt-6 sm:pb-14 sm:pt-10">
+      <section className="bg-white pb-8 pt-4 sm:pb-10 sm:pt-6">
         <div className="mx-auto max-w-[1000px] px-4 sm:px-6">
           {/* Compact Editorial Masthead aligned with Stage */}
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-4 sm:mb-7">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-4 sm:mb-5">
             <div>
-              <h1 className="font-[family-name:var(--font-display)] text-[36px] font-bold leading-[1.05] tracking-tight text-[#172D24] sm:text-[50px]">
+              <h1 className="font-[family-name:var(--font-display)] text-[34px] font-bold leading-[1.05] tracking-tight text-[#172D24] sm:text-[44px]">
                 Middle Word Game<span className="text-[#267653]">.</span>
               </h1>
-              <p className="mt-2 text-[15px] text-[#4A6359] sm:text-[17px]">
+              <p className="mt-1.5 text-sm text-[#4A6359] sm:text-base">
                 Somewhere between two alphabetical words is the one you&apos;re looking for.
               </p>
             </div>
 
             {/* Compact Editorial Challenge Stamp */}
-            <div className="hidden h-22 w-22 shrink-0 flex-col items-center justify-center rounded-full border-2 border-dashed border-[#D5E1DA] bg-[#F3F6F4] text-center sm:flex">
-              <span className="text-[9px] font-bold uppercase tracking-widest text-[#4A6359]">
+            <div className="hidden h-20 w-20 shrink-0 flex-col items-center justify-center rounded-full border-2 border-dashed border-[#D5E1DA] bg-[#F3F6F4] text-center sm:flex">
+              <span className="text-[8px] font-bold uppercase tracking-widest text-[#4A6359]">
                 Goal
               </span>
-              <span className="font-[family-name:var(--font-display)] text-2xl font-bold leading-none text-[#267653]">
+              <span className="font-[family-name:var(--font-display)] text-xl font-bold leading-none text-[#267653]">
                 10
               </span>
-              <span className="mt-0.5 text-[10px] font-semibold leading-tight text-[#4A6359]">
+              <span className="mt-0.5 text-[9px] font-semibold leading-tight text-[#4A6359]">
                 guesses
               </span>
             </div>
