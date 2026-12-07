@@ -86,6 +86,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             __html: `(function(){try{var raw=localStorage.getItem('mw:v1:settings');if(raw){var s=JSON.parse(raw);if(s&&s.theme==='dark'){document.documentElement.dataset.theme='dark';}}}catch(e){}})();`,
           }}
         />
+        <AnalyticsScripts />
       </head>
       <body className="flex min-h-screen flex-col bg-white text-[#172D24]">
         <StatsProvider>
@@ -94,7 +95,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Footer />
           <StatsModal />
         </StatsProvider>
-        <AnalyticsScripts />
       </body>
     </html>
   );
