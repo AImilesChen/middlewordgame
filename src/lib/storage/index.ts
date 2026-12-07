@@ -3,16 +3,24 @@ import {
   type AllStats,
   type Difficulty,
   type GameState,
+  type GameStatus,
   type ModeStats,
   type Puzzle,
+  type StatsBucketKey,
+  type ThemePreference,
   type UserSettings,
 } from "../types";
 import { getElapsedMs, isAssistedGame, isGameFinished } from "../game-engine";
 
 export const STORAGE_KEYS = {
   daily: (dateUtc: string) => `mw:v1:daily:${dateUtc}`,
+  archive: (dateUtc: string) => `mw:v1:archive:${dateUtc}`,
   unlimited: "mw:v1:unlimited",
   unlimitedPuzzle: "mw:v1:unlimited:puzzle",
+  unlimitedByDifficulty: (diff: Difficulty) => `mw:v1:unlimited:${diff}`,
+  unlimitedPuzzleByDifficulty: (diff: Difficulty) => `mw:v1:unlimited:${diff}:puzzle`,
+  timed: "mw:v1:timed",
+  timedPuzzle: "mw:v1:timed:puzzle",
   recentUnlimitedTargets: "mw:v1:unlimited:recent",
   stats: "mw:v1:stats",
   settings: "mw:v1:settings",
@@ -48,6 +56,7 @@ export function createEmptyModeStats(): ModeStats {
     gamesWon: 0,
     totalWinningGuesses: 0,
     bestTimeMsByDifficulty: {},
+    bestTimeMsByDuration: {},
     currentStreak: 0,
     maxStreak: 0,
     guessDistribution: {},
@@ -62,12 +71,15 @@ export function createEmptyAllStats(): AllStats {
     schemaVersion: GAME_STATE_SCHEMA_VERSION,
     daily: createEmptyModeStats(),
     unlimited: createEmptyModeStats(),
+    archive: createEmptyModeStats(),
+    timed: createEmptyModeStats(),
   };
 }
 
 export function createDefaultSettings(): UserSettings {
   return {
     schemaVersion: GAME_STATE_SCHEMA_VERSION,
+    theme: "light",
     reducedMotion: false,
     confettiEnabled: true,
     lastUnlimitedDifficulty: "classic",
@@ -88,10 +100,17 @@ export function recordFinishedGameStats(
   puzzle: Puzzle
 ): AllStats {
   if (!isGameFinished(state)) return allStats;
-  if (puzzle.mode !== "daily" && puzzle.mode !== "unlimited") return allStats;
+  if (
+    puzzle.mode !== "daily" &&
+    puzzle.mode !== "unlimited" &&
+    puzzle.mode !== "archive" &&
+    puzzle.mode !== "timed"
+  ) {
+    return allStats;
+  }
 
-  const bucketKey = puzzle.mode === "daily" ? "daily" : "unlimited";
-  const prev = allStats[bucketKey];
+  const bucketKey: StatsBucketKey = puzzle.mode;
+  const prev = allStats[bucketKey] ?? createEmptyModeStats();
 
   // Deduplicate by unique puzzle ID
   if (prev.completedPuzzleIds.includes(puzzle.id)) {
@@ -103,6 +122,7 @@ export function recordFinishedGameStats(
   const elapsedMs = getElapsedMs(state, state.finishedAt);
   const nextDist = { ...prev.guessDistribution };
   const nextBestTimes = { ...prev.bestTimeMsByDifficulty };
+  const nextBestByDuration = { ...(prev.bestTimeMsByDuration ?? {}) };
 
   let currentStreak = prev.currentStreak;
   let maxStreak = prev.maxStreak;
@@ -117,6 +137,13 @@ export function recordFinishedGameStats(
       if (prevBest === undefined || elapsedMs < prevBest) {
         nextBestTimes[puzzle.difficulty] = elapsedMs;
       }
+
+      if (puzzle.mode === "timed" && puzzle.timeLimitSeconds) {
+        const prevDurBest = nextBestByDuration[puzzle.timeLimitSeconds];
+        if (prevDurBest === undefined || elapsedMs < prevDurBest) {
+          nextBestByDuration[puzzle.timeLimitSeconds] = elapsedMs;
+        }
+      }
     }
 
     if (puzzle.mode === "daily" && puzzle.date) {
@@ -127,12 +154,15 @@ export function recordFinishedGameStats(
       }
       maxStreak = Math.max(maxStreak, currentStreak);
       lastCompletedDateUtc = puzzle.date;
-    } else if (puzzle.mode === "unlimited") {
+    } else if (puzzle.mode === "unlimited" || puzzle.mode === "timed") {
       currentStreak = prev.currentStreak + 1;
       maxStreak = Math.max(maxStreak, currentStreak);
     }
+    // Archive wins intentionally do NOT modify Daily streak
   } else {
-    currentStreak = 0;
+    if (puzzle.mode !== "archive") {
+      currentStreak = 0;
+    }
     if (puzzle.mode === "daily" && puzzle.date) {
       lastCompletedDateUtc = puzzle.date;
     }
@@ -143,6 +173,7 @@ export function recordFinishedGameStats(
     gamesWon: prev.gamesWon + (won ? 1 : 0),
     totalWinningGuesses: prev.totalWinningGuesses + (won ? guessCount : 0),
     bestTimeMsByDifficulty: nextBestTimes,
+    bestTimeMsByDuration: nextBestByDuration,
     currentStreak,
     maxStreak,
     lastCompletedDateUtc,
@@ -242,21 +273,74 @@ export function isValidAllStats(value: unknown): value is AllStats {
   );
 }
 
+export function normalizeAllStats(value: AllStats): AllStats {
+  return {
+    schemaVersion: GAME_STATE_SCHEMA_VERSION,
+    daily: { ...createEmptyModeStats(), ...value.daily },
+    unlimited: { ...createEmptyModeStats(), ...value.unlimited },
+    archive: { ...createEmptyModeStats(), ...(value.archive ?? {}) },
+    timed: { ...createEmptyModeStats(), ...(value.timed ?? {}) },
+  };
+}
+
 export function isValidSettings(value: unknown): value is UserSettings {
   if (!value || typeof value !== "object") return false;
   const v = value as Partial<UserSettings>;
   const validDiff: Difficulty[] = ["easy", "classic", "hard"];
+  const validTheme: ThemePreference[] = ["light", "dark"];
   return (
     v.schemaVersion === GAME_STATE_SCHEMA_VERSION &&
     typeof v.reducedMotion === "boolean" &&
     typeof v.confettiEnabled === "boolean" &&
     typeof v.lastUnlimitedDifficulty === "string" &&
-    validDiff.includes(v.lastUnlimitedDifficulty)
+    validDiff.includes(v.lastUnlimitedDifficulty) &&
+    (v.theme === undefined || validTheme.includes(v.theme))
   );
+}
+
+export function normalizeSettings(value: UserSettings): UserSettings {
+  return {
+    ...createDefaultSettings(),
+    ...value,
+    theme: value.theme === "dark" ? "dark" : "light",
+  };
 }
 
 export function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((item) => typeof item === "string");
+}
+
+export interface ArchiveStatusSummary {
+  status: GameStatus | "unplayed";
+  guesses: number;
+  source?: "daily" | "archive";
+}
+
+export function readDateCompletionStatus(
+  storage: StorageLike | null,
+  dateUtc: string
+): ArchiveStatusSummary {
+  if (!storage) return { status: "unplayed", guesses: 0 };
+
+  const dailySaved = safeReadJson(storage, STORAGE_KEYS.daily(dateUtc), isValidGameState);
+  if (dailySaved.data && dailySaved.data.guesses.length > 0) {
+    return {
+      status: dailySaved.data.status,
+      guesses: dailySaved.data.guesses.length,
+      source: "daily",
+    };
+  }
+
+  const archiveSaved = safeReadJson(storage, STORAGE_KEYS.archive(dateUtc), isValidGameState);
+  if (archiveSaved.data && archiveSaved.data.guesses.length > 0) {
+    return {
+      status: archiveSaved.data.status,
+      guesses: archiveSaved.data.guesses.length,
+      source: "archive",
+    };
+  }
+
+  return { status: "unplayed", guesses: 0 };
 }
 
 export function clearAllSavedData(storage: StorageLike | null): void {
@@ -279,6 +363,8 @@ export function clearAllSavedData(storage: StorageLike | null): void {
     safeRemoveKey(storage, STORAGE_KEYS.settings);
     safeRemoveKey(storage, STORAGE_KEYS.unlimited);
     safeRemoveKey(storage, STORAGE_KEYS.unlimitedPuzzle);
+    safeRemoveKey(storage, STORAGE_KEYS.timed);
+    safeRemoveKey(storage, STORAGE_KEYS.timedPuzzle);
     safeRemoveKey(storage, STORAGE_KEYS.recentUnlimitedTargets);
   } catch {
     // Ignore errors when storage is unavailable

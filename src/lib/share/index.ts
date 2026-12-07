@@ -16,6 +16,22 @@ export function formatCountdown(ms: number): string {
   return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 }
 
+export function getShareHeader(puzzle: Puzzle): string {
+  if (puzzle.mode === "daily") {
+    return `Middle Word Daily #${String(puzzle.puzzleNumber ?? 1).padStart(3, "0")}`;
+  }
+  if (puzzle.mode === "archive") {
+    return `Middle Word Archive #${String(puzzle.puzzleNumber ?? 1).padStart(3, "0")} (${puzzle.date ?? ""})`;
+  }
+  if (puzzle.mode === "timed") {
+    return `Middle Word Time Attack (${puzzle.timeLimitSeconds ?? 120}s)`;
+  }
+  if (puzzle.mode === "challenge") {
+    return `Middle Word Challenge (${DIFFICULTY_CONFIGS[puzzle.difficulty].label})`;
+  }
+  return `Middle Word Unlimited (${DIFFICULTY_CONFIGS[puzzle.difficulty].label})`;
+}
+
 /**
  * Generates spoiler-free share text without leaking target, boundaries, or guessed words.
  * Trail mapping:
@@ -31,14 +47,11 @@ export function buildShareText(
   const won = state.status === "won";
   const guessFraction = won ? `${state.guesses.length}/${puzzle.maxGuesses}` : `X/${puzzle.maxGuesses}`;
   const elapsed = formatDuration(getElapsedMs(state, state.finishedAt));
-  const hintLabel =
-    state.hintsUsed === 1 ? "1 hint" : `${state.hintsUsed} hints`;
+  const hintLabel = state.hintsUsed === 1 ? "1 hint" : `${state.hintsUsed} hints`;
   const assistedTag = isAssistedGame(state) ? " (assisted)" : "";
+  const timeoutTag = state.lostReason === "timeout" ? " · Time's up" : "";
 
-  const header =
-    puzzle.mode === "daily"
-      ? `Middle Word Daily #${String(puzzle.puzzleNumber ?? 1).padStart(3, "0")}`
-      : `Middle Word Unlimited (${DIFFICULTY_CONFIGS[puzzle.difficulty].label})`;
+  const header = getShareHeader(puzzle);
 
   const trail = state.guesses
     .map((g) => {
@@ -50,7 +63,7 @@ export function buildShareText(
 
   return [
     header,
-    `${guessFraction} guesses · ${elapsed} · ${hintLabel}${assistedTag}`,
+    `${guessFraction} guesses · ${elapsed} · ${hintLabel}${assistedTag}${timeoutTag}`,
     trail || "⬜",
     "Can you beat my score?",
     siteUrl,
@@ -63,6 +76,152 @@ export async function copyToClipboard(text: string): Promise<boolean> {
   }
   try {
     await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function shareTextOrCopy(
+  text: string,
+  title: string = "Middle Word Game"
+): Promise<"webshare" | "clipboard" | "failed"> {
+  if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+    try {
+      await navigator.share({ title, text });
+      return "webshare";
+    } catch (err) {
+      // User cancelled share sheet -> do not falsely report success
+      if (err instanceof Error && err.name === "AbortError") {
+        return "failed";
+      }
+      // Otherwise fall back to clipboard
+    }
+  }
+
+  const copied = await copyToClipboard(text);
+  return copied ? "clipboard" : "failed";
+}
+
+/**
+ * Renders a spoiler-free 1080x1080 PNG score card using HTML5 Canvas.
+ * Never includes the target word, boundaries, or guessed words.
+ */
+export function renderShareCardPngDataUrl(state: GameState, puzzle: Puzzle): string | null {
+  if (typeof document === "undefined") return null;
+  const canvas = document.createElement("canvas");
+  canvas.width = 1080;
+  canvas.height = 1080;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+
+  const won = state.status === "won";
+  const header = getShareHeader(puzzle);
+  const guessFraction = won ? `${state.guesses.length}/${puzzle.maxGuesses}` : `X/${puzzle.maxGuesses}`;
+  const elapsed = formatDuration(getElapsedMs(state, state.finishedAt));
+
+  // Background
+  ctx.fillStyle = "#172D24";
+  ctx.fillRect(0, 0, 1080, 1080);
+
+  // Inner Card
+  ctx.fillStyle = "#F3F6F4";
+  ctx.beginPath();
+  ctx.roundRect(72, 72, 936, 936, 40);
+  ctx.fill();
+
+  // Brand pill
+  ctx.fillStyle = "#267653";
+  ctx.beginPath();
+  ctx.roundRect(128, 128, 320, 62, 18);
+  ctx.fill();
+  ctx.fillStyle = "#FFFFFF";
+  ctx.font = "700 28px system-ui, -apple-system, sans-serif";
+  ctx.textAlign = "left";
+  ctx.fillText("MIDDLE WORD GAME", 156, 169);
+
+  // Mode Header
+  ctx.fillStyle = "#172D24";
+  ctx.font = "700 44px system-ui, -apple-system, sans-serif";
+  ctx.fillText(header, 128, 274);
+
+  // Outcome Banner
+  ctx.fillStyle = won ? "#267653" : "#B42318";
+  ctx.font = "700 64px system-ui, -apple-system, sans-serif";
+  ctx.fillText(won ? `Solved in ${guessFraction}` : "Not Solved", 128, 368);
+
+  // Stat boxes
+  const stats = [
+    { label: "GUESSES", value: guessFraction },
+    { label: "TIME", value: elapsed },
+    { label: "HINTS", value: String(state.hintsUsed) },
+  ];
+  stats.forEach((item, idx) => {
+    const x = 128 + idx * 284;
+    ctx.fillStyle = "#FFFFFF";
+    ctx.beginPath();
+    ctx.roundRect(x, 424, 256, 152, 24);
+    ctx.fill();
+    ctx.strokeStyle = "#D5E1DA";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ctx.fillStyle = "#4A6359";
+    ctx.font = "700 22px system-ui, -apple-system, sans-serif";
+    ctx.fillText(item.label, x + 28, 474);
+
+    ctx.fillStyle = "#172D24";
+    ctx.font = "700 46px system-ui, -apple-system, sans-serif";
+    ctx.fillText(item.value, x + 28, 538);
+  });
+
+  // Direction Trail Blocks (spoiler-free)
+  ctx.fillStyle = "#4A6359";
+  ctx.font = "700 24px system-ui, -apple-system, sans-serif";
+  ctx.fillText("GUESS TRAIL (SPOILER-FREE)", 128, 650);
+
+  const blockSize = 60;
+  const gap = 14;
+  state.guesses.slice(0, 12).forEach((g, idx) => {
+    const x = 128 + idx * (blockSize + gap);
+    ctx.fillStyle =
+      g.direction === "exact"
+        ? "#267653"
+        : g.direction === "later"
+          ? "#387AC1"
+          : "#E5A447";
+    ctx.beginPath();
+    ctx.roundRect(x, 680, blockSize, blockSize, 14);
+    ctx.fill();
+  });
+
+  // Legend
+  ctx.fillStyle = "#4A6359";
+  ctx.font = "500 24px system-ui, -apple-system, sans-serif";
+  ctx.fillText("Blue = Later · Gold = Earlier · Green = Exact Match", 128, 792);
+
+  // Footer CTA
+  ctx.fillStyle = "#172D24";
+  ctx.font = "700 32px system-ui, -apple-system, sans-serif";
+  ctx.fillText("Can you beat my score?", 128, 892);
+
+  ctx.fillStyle = "#267653";
+  ctx.font = "700 30px system-ui, -apple-system, sans-serif";
+  ctx.fillText("middlewordgame.win", 128, 944);
+
+  return canvas.toDataURL("image/png");
+}
+
+export function downloadShareCardPng(state: GameState, puzzle: Puzzle): boolean {
+  const dataUrl = renderShareCardPngDataUrl(state, puzzle);
+  if (!dataUrl) return false;
+  try {
+    const a = document.createElement("a");
+    a.href = dataUrl;
+    a.download = `middleword-${puzzle.mode}-${puzzle.date ?? puzzle.difficulty}.png`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
     return true;
   } catch {
     return false;

@@ -45,6 +45,47 @@ export function isAssistedGame(state: GameState): boolean {
   return state.hintsUsed > 0;
 }
 
+export function startTimedGame(
+  state: GameState,
+  durationSeconds: number,
+  nowMs: number = Date.now()
+): GameState {
+  if (state.status !== "ready") return state;
+  return {
+    ...state,
+    status: "playing",
+    startedAt: nowMs,
+    deadline: nowMs + durationSeconds * 1000,
+  };
+}
+
+export function checkTimedExpiration(
+  state: GameState,
+  nowMs: number = Date.now()
+): GameState {
+  if (isGameFinished(state)) return state;
+  if (state.deadline === undefined) return state;
+  if (nowMs < state.deadline) return state;
+  return {
+    ...state,
+    status: "lost",
+    lostReason: "timeout",
+    finishedAt: state.deadline,
+  };
+}
+
+export function getRemainingTimeMs(
+  state: GameState,
+  nowMs: number = Date.now()
+): number | null {
+  if (state.deadline === undefined) return null;
+  if (isGameFinished(state)) {
+    const end = state.finishedAt ?? nowMs;
+    return Math.max(0, state.deadline - end);
+  }
+  return Math.max(0, state.deadline - nowMs);
+}
+
 export function validateGuess(
   state: GameState,
   rawInput: string,
@@ -137,6 +178,20 @@ export function submitGuess(
   dict: DictionaryIndex,
   nowMs: number = Date.now()
 ): SubmitGuessResult {
+  // Enforce timed deadline before validating any guess (G19)
+  const expiredState = checkTimedExpiration(state, nowMs);
+  if (expiredState !== state) {
+    return {
+      state: expiredState,
+      validation: {
+        valid: false,
+        normalized: normalizeWord(rawInput),
+        errorCode: "game_finished",
+        errorMessage: "Time is up! This timed round has ended.",
+      },
+    };
+  }
+
   const validation = validateGuess(state, rawInput, dict);
   if (!validation.valid) {
     return { state, validation };
@@ -185,9 +240,11 @@ export function submitGuess(
   };
 
   const nextGuesses = [...state.guesses, entry];
+  let lostReason = state.lostReason;
 
   if (nextStatus !== "won" && nextGuesses.length >= puzzle.maxGuesses) {
     nextStatus = "lost";
+    lostReason = "guesses";
     finishedAt = nowMs;
   }
 
@@ -199,6 +256,7 @@ export function submitGuess(
     startedAt: state.startedAt ?? nowMs,
     finishedAt,
     status: nextStatus,
+    lostReason,
   };
 
   return {

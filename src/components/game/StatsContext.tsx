@@ -8,7 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import type { AllStats, GameState, Puzzle, UserSettings } from "@/lib/types";
+import type { AllStats, GameState, Puzzle, StatsBucketKey, UserSettings } from "@/lib/types";
 import {
   clearAllSavedData,
   createDefaultSettings,
@@ -16,6 +16,8 @@ import {
   getBrowserStorage,
   isValidAllStats,
   isValidSettings,
+  normalizeAllStats,
+  normalizeSettings,
   recordFinishedGameStats,
   safeReadJson,
   safeWriteJson,
@@ -27,22 +29,32 @@ interface StatsContextValue {
   settings: UserSettings;
   storageAvailable: boolean;
   isModalOpen: boolean;
-  activeTab: "daily" | "unlimited";
-  openStatsModal: (tab?: "daily" | "unlimited") => void;
+  activeTab: StatsBucketKey;
+  openStatsModal: (tab?: StatsBucketKey) => void;
   closeStatsModal: () => void;
   recordGameFinished: (state: GameState, puzzle: Puzzle) => void;
   updateSettings: (patch: Partial<UserSettings>) => void;
+  toggleTheme: () => void;
   resetAllData: () => void;
 }
 
 const StatsContext = createContext<StatsContextValue | null>(null);
+
+function applyThemeToDocument(theme: "light" | "dark") {
+  if (typeof document === "undefined") return;
+  if (theme === "dark") {
+    document.documentElement.dataset.theme = "dark";
+  } else {
+    delete document.documentElement.dataset.theme;
+  }
+}
 
 export function StatsProvider({ children }: { children: ReactNode }) {
   const [stats, setStats] = useState<AllStats>(createEmptyAllStats);
   const [settings, setSettings] = useState<UserSettings>(createDefaultSettings);
   const [storageAvailable, setStorageAvailable] = useState<boolean>(true);
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
-  const [activeTab, setActiveTab] = useState<"daily" | "unlimited">("daily");
+  const [activeTab, setActiveTab] = useState<StatsBucketKey>("daily");
 
   useEffect(() => {
     const storage = getBrowserStorage();
@@ -53,12 +65,14 @@ export function StatsProvider({ children }: { children: ReactNode }) {
 
     const statsRes = safeReadJson(storage, STORAGE_KEYS.stats, isValidAllStats);
     if (statsRes.data) {
-      setStats(statsRes.data);
+      setStats(normalizeAllStats(statsRes.data));
     }
 
     const settingsRes = safeReadJson(storage, STORAGE_KEYS.settings, isValidSettings);
     if (settingsRes.data) {
-      setSettings(settingsRes.data);
+      const normalized = normalizeSettings(settingsRes.data);
+      setSettings(normalized);
+      applyThemeToDocument(normalized.theme);
     } else if (
       typeof window !== "undefined" &&
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
@@ -67,7 +81,7 @@ export function StatsProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const openStatsModal = useCallback((tab: "daily" | "unlimited" = "daily") => {
+  const openStatsModal = useCallback((tab: StatsBucketKey = "daily") => {
     setActiveTab(tab);
     setIsModalOpen(true);
   }, []);
@@ -90,6 +104,20 @@ export function StatsProvider({ children }: { children: ReactNode }) {
   const updateSettings = useCallback((patch: Partial<UserSettings>) => {
     setSettings((prev) => {
       const next: UserSettings = { ...prev, ...patch };
+      if (patch.theme) {
+        applyThemeToDocument(patch.theme);
+      }
+      const storage = getBrowserStorage();
+      safeWriteJson(storage, STORAGE_KEYS.settings, next);
+      return next;
+    });
+  }, []);
+
+  const toggleTheme = useCallback(() => {
+    setSettings((prev) => {
+      const nextTheme = prev.theme === "dark" ? "light" : "dark";
+      const next: UserSettings = { ...prev, theme: nextTheme };
+      applyThemeToDocument(nextTheme);
       const storage = getBrowserStorage();
       safeWriteJson(storage, STORAGE_KEYS.settings, next);
       return next;
@@ -99,8 +127,10 @@ export function StatsProvider({ children }: { children: ReactNode }) {
   const resetAllData = useCallback(() => {
     const storage = getBrowserStorage();
     clearAllSavedData(storage);
+    const defaults = createDefaultSettings();
     setStats(createEmptyAllStats());
-    setSettings(createDefaultSettings());
+    setSettings(defaults);
+    applyThemeToDocument(defaults.theme);
   }, []);
 
   return (
@@ -115,6 +145,7 @@ export function StatsProvider({ children }: { children: ReactNode }) {
         closeStatsModal,
         recordGameFinished,
         updateSettings,
+        toggleTheme,
         resetAllData,
       }}
     >

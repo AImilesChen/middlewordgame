@@ -3,25 +3,49 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { BrandLogoMark, IconChart, IconClose, IconMenu } from "@/components/game/Icons";
+import {
+  BrandLogoMark,
+  IconChart,
+  IconClose,
+  IconMenu,
+  IconMoon,
+  IconSun,
+} from "@/components/game/Icons";
 import { useStats } from "@/components/game/StatsContext";
 
 const NAV_ITEMS = [
   { href: "/", label: "Daily" },
   { href: "/unlimited", label: "Unlimited" },
+  { href: "/archive", label: "Archive" },
+  { href: "/timed", label: "Timed" },
+  { href: "/solver", label: "Solver" },
   { href: "/how-to-play", label: "How to Play" },
-  { href: "/strategy", label: "Strategy" },
 ];
 
 export function Header() {
   const pathname = usePathname();
-  const { openStatsModal } = useStats();
+  const { settings, openStatsModal, toggleTheme } = useStats();
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  // Creator mode uses a clean distraction-free 9:16 recording layout
+  if (pathname === "/creator") {
+    return null;
+  }
 
   const handleOpenStats = () => {
     setMobileOpen(false);
-    openStatsModal(pathname === "/unlimited" ? "unlimited" : "daily");
+    if (pathname === "/unlimited" || pathname === "/easy" || pathname === "/hard") {
+      openStatsModal("unlimited");
+    } else if (pathname === "/archive") {
+      openStatsModal("archive");
+    } else if (pathname === "/timed") {
+      openStatsModal("timed");
+    } else {
+      openStatsModal("daily");
+    }
   };
+
+  const isDark = settings.theme === "dark";
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#E5EDE8] bg-white/95 backdrop-blur-xs">
@@ -37,14 +61,14 @@ export function Header() {
         </Link>
 
         {/* Desktop Nav */}
-        <nav aria-label="Main navigation" className="hidden items-center gap-1 md:flex">
+        <nav aria-label="Main navigation" className="hidden items-center gap-1 lg:flex">
           {NAV_ITEMS.map((item) => {
             const active = pathname === item.href;
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                className={`inline-flex min-h-11 items-center rounded-xl px-3.5 text-sm font-semibold transition ${
+                className={`inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold transition ${
                   active
                     ? "bg-[#F3F6F4] text-[#267653]"
                     : "text-[#4A6359] hover:bg-[#F3F6F4] hover:text-[#172D24]"
@@ -56,16 +80,33 @@ export function Header() {
           })}
           <button
             type="button"
+            onClick={toggleTheme}
+            aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+            title={isDark ? "Switch to light mode" : "Switch to dark mode"}
+            className="ml-1 flex h-11 w-11 items-center justify-center rounded-xl border border-[#D5E1DA] bg-white text-[#172D24] transition hover:border-[#267653] hover:text-[#267653]"
+          >
+            {isDark ? <IconSun className="h-4 w-4" /> : <IconMoon className="h-4 w-4" />}
+          </button>
+          <button
+            type="button"
             onClick={handleOpenStats}
-            className="ml-2 inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#D5E1DA] bg-white px-3.5 text-sm font-semibold text-[#172D24] transition hover:border-[#267653] hover:text-[#267653]"
+            className="ml-1 inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#D5E1DA] bg-white px-3.5 text-sm font-semibold text-[#172D24] transition hover:border-[#267653] hover:text-[#267653]"
           >
             <IconChart className="h-4 w-4" />
             <span>Stats</span>
           </button>
         </nav>
 
-        {/* Mobile Actions */}
-        <div className="flex items-center gap-1.5 md:hidden">
+        {/* Mobile / Tablet Actions */}
+        <div className="flex items-center gap-1.5 lg:hidden">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+            className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#D5E1DA] text-[#172D24]"
+          >
+            {isDark ? <IconSun className="h-5 w-5" /> : <IconMoon className="h-5 w-5" />}
+          </button>
           <button
             type="button"
             onClick={handleOpenStats}
@@ -90,17 +131,25 @@ export function Header() {
       {mobileOpen ? (
         <nav
           aria-label="Mobile navigation"
-          className="border-t border-[#E5EDE8] bg-white px-4 py-3 md:hidden"
+          className="border-t border-[#E5EDE8] bg-white px-4 py-3 lg:hidden"
         >
-          <div className="flex flex-col gap-1">
-            {NAV_ITEMS.map((item) => {
+          <div className="grid grid-cols-2 gap-1.5">
+            {[
+              ...NAV_ITEMS,
+              { href: "/hints", label: "Daily Hints" },
+              { href: "/answers", label: "Daily Answers" },
+              { href: "/challenge", label: "Challenge" },
+              { href: "/creator", label: "Creator Mode" },
+              { href: "/easy", label: "Easy Mode" },
+              { href: "/hard", label: "Hard Mode" },
+            ].map((item) => {
               const active = pathname === item.href;
               return (
                 <Link
                   key={item.href}
                   href={item.href}
                   onClick={() => setMobileOpen(false)}
-                  className={`flex min-h-12 items-center rounded-xl px-4 text-base font-semibold ${
+                  className={`flex min-h-11 items-center rounded-xl px-3.5 text-sm font-semibold ${
                     active
                       ? "bg-[#F3F6F4] text-[#267653]"
                       : "text-[#172D24] hover:bg-[#F3F6F4]"

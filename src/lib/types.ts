@@ -6,6 +6,9 @@ export type GameMode = "daily" | "unlimited" | "archive" | "timed" | "challenge"
 export type Difficulty = "easy" | "classic" | "hard";
 export type GameStatus = "ready" | "playing" | "won" | "lost";
 export type GuessDirection = "earlier" | "later" | "exact";
+export type ThemePreference = "light" | "dark";
+export type TimedDurationSec = 60 | 120 | 180;
+export type StatsBucketKey = "daily" | "unlimited" | "archive" | "timed";
 
 export interface DifficultyConfig {
   id: Difficulty;
@@ -59,6 +62,7 @@ export interface Puzzle {
   target: string;
   maxGuesses: number;
   maxHints: number;
+  timeLimitSeconds?: TimedDurationSec;
 }
 
 export interface GuessEntry {
@@ -93,6 +97,7 @@ export interface GameState {
   deadline?: number;
   finishedAt?: number;
   status: GameStatus;
+  lostReason?: "guesses" | "timeout";
 }
 
 export type ValidationErrorCode =
@@ -116,6 +121,7 @@ export interface ModeStats {
   gamesWon: number;
   totalWinningGuesses: number;
   bestTimeMsByDifficulty: Partial<Record<Difficulty, number>>;
+  bestTimeMsByDuration?: Partial<Record<TimedDurationSec, number>>;
   currentStreak: number;
   maxStreak: number;
   lastCompletedDateUtc?: string; // YYYY-MM-DD (daily mode only)
@@ -129,10 +135,13 @@ export interface AllStats {
   schemaVersion: number;
   daily: ModeStats;
   unlimited: ModeStats;
+  archive: ModeStats;
+  timed: ModeStats;
 }
 
 export interface UserSettings {
   schemaVersion: number;
+  theme: ThemePreference;
   reducedMotion: boolean;
   confettiEnabled: boolean;
   lastUnlimitedDifficulty: Difficulty;

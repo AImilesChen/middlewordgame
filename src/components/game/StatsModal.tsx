@@ -1,9 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { StatsBucketKey, TimedDurationSec } from "@/lib/types";
 import { useStats } from "./StatsContext";
 import { IconClose } from "./Icons";
 import { formatDuration } from "@/lib/share";
+
+const TAB_ITEMS: Array<{ key: StatsBucketKey; label: string }> = [
+  { key: "daily", label: "Daily" },
+  { key: "unlimited", label: "Unlimited" },
+  { key: "archive", label: "Archive" },
+  { key: "timed", label: "Timed" },
+];
 
 export function StatsModal() {
   const {
@@ -17,7 +25,7 @@ export function StatsModal() {
     resetAllData,
   } = useStats();
 
-  const [tab, setTab] = useState<"daily" | "unlimited">(activeTab);
+  const [tab, setTab] = useState<StatsBucketKey>(activeTab);
   const [confirmReset, setConfirmReset] = useState(false);
 
   useEffect(() => {
@@ -44,7 +52,7 @@ export function StatsModal() {
   const avgGuesses =
     bucket.gamesWon > 0 ? (bucket.totalWinningGuesses / bucket.gamesWon).toFixed(1) : "—";
 
-  const maxSlots = tab === "daily" ? 10 : 12;
+  const maxSlots = tab === "unlimited" ? 12 : 10;
   const distValues = Array.from({ length: maxSlots }, (_, idx) => {
     const key = String(idx + 1);
     return { key, count: bucket.guessDistribution[key] ?? 0 };
@@ -81,42 +89,29 @@ export function StatsModal() {
 
         {/* Mode filter tabs */}
         <div
-          className="mt-4 grid grid-cols-2 gap-2 rounded-xl bg-[#F3F6F4] p-1"
+          className="mt-4 grid grid-cols-4 gap-1.5 rounded-xl bg-[#F3F6F4] p-1"
           role="tablist"
           aria-label="Statistics mode filter"
         >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === "daily"}
-            onClick={() => {
-              setTab("daily");
-              openStatsModal("daily");
-            }}
-            className={`min-h-11 rounded-lg text-sm font-semibold transition ${
-              tab === "daily"
-                ? "bg-[#267653] text-white shadow-xs"
-                : "text-[#4A6359] hover:text-[#172D24]"
-            }`}
-          >
-            Daily Challenge
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === "unlimited"}
-            onClick={() => {
-              setTab("unlimited");
-              openStatsModal("unlimited");
-            }}
-            className={`min-h-11 rounded-lg text-sm font-semibold transition ${
-              tab === "unlimited"
-                ? "bg-[#267653] text-white shadow-xs"
-                : "text-[#4A6359] hover:text-[#172D24]"
-            }`}
-          >
-            Unlimited
-          </button>
+          {TAB_ITEMS.map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              role="tab"
+              aria-selected={tab === item.key}
+              onClick={() => {
+                setTab(item.key);
+                openStatsModal(item.key);
+              }}
+              className={`min-h-10 rounded-lg text-xs font-semibold transition sm:text-sm ${
+                tab === item.key
+                  ? "bg-[#267653] text-white shadow-xs"
+                  : "text-[#4A6359] hover:text-[#172D24]"
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
         </div>
 
         {/* KPI Grid */}
@@ -135,13 +130,13 @@ export function StatsModal() {
           </div>
           <div className="rounded-xl bg-[#F3F6F4] p-3 text-center">
             <div className="font-[family-name:var(--font-display)] text-2xl font-bold text-[#267653]">
-              {bucket.currentStreak}
+              {tab === "archive" ? "—" : bucket.currentStreak}
             </div>
             <div className="mt-0.5 text-xs font-medium text-[#4A6359]">Current Streak</div>
           </div>
           <div className="rounded-xl bg-[#F3F6F4] p-3 text-center">
             <div className="font-[family-name:var(--font-display)] text-2xl font-bold text-[#172D24]">
-              {bucket.maxStreak}
+              {tab === "archive" ? "—" : bucket.maxStreak}
             </div>
             <div className="mt-0.5 text-xs font-medium text-[#4A6359]">Max Streak</div>
           </div>
@@ -169,7 +164,19 @@ export function StatsModal() {
             Best Time (Wins)
           </div>
           <div className="mt-2 flex flex-wrap gap-2 text-sm">
-            {tab === "daily" ? (
+            {tab === "timed" ? (
+              ([60, 120, 180] as TimedDurationSec[]).map((sec) => (
+                <span
+                  key={sec}
+                  className="rounded-lg bg-[#F3F6F4] px-3 py-1 font-medium text-[#172D24]"
+                >
+                  {sec}s:{" "}
+                  {bucket.bestTimeMsByDuration?.[sec]
+                    ? formatDuration(bucket.bestTimeMsByDuration[sec]!)
+                    : "—"}
+                </span>
+              ))
+            ) : tab === "daily" || tab === "archive" ? (
               <span className="rounded-lg bg-[#F3F6F4] px-3 py-1 font-medium text-[#172D24]">
                 Classic:{" "}
                 {bucket.bestTimeMsByDifficulty.classic
@@ -221,6 +228,15 @@ export function StatsModal() {
 
         {/* Preferences & Reset */}
         <div className="mt-6 space-y-3 border-t border-[#E5EDE8] pt-4">
+          <label className="flex cursor-pointer items-center justify-between gap-3 text-sm text-[#172D24]">
+            <span>Dark mode</span>
+            <input
+              type="checkbox"
+              checked={settings.theme === "dark"}
+              onChange={(e) => updateSettings({ theme: e.target.checked ? "dark" : "light" })}
+              className="h-5 w-5 accent-[#267653]"
+            />
+          </label>
           <label className="flex cursor-pointer items-center justify-between gap-3 text-sm text-[#172D24]">
             <span>Celebration confetti on win</span>
             <input

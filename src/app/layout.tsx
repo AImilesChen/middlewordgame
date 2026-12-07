@@ -64,7 +64,18 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${dmSans.variable} ${spaceGrotesk.variable}`}>
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={`${dmSans.variable} ${spaceGrotesk.variable}`}
+    >
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var raw=localStorage.getItem('mw:v1:settings');if(raw){var s=JSON.parse(raw);if(s&&s.theme==='dark'){document.documentElement.dataset.theme='dark';}}}catch(e){}})();`,
+          }}
+        />
+      </head>
       <body className="flex min-h-screen flex-col bg-white text-[#172D24]">
         <StatsProvider>
           <Header />

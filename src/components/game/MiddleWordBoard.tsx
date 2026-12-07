@@ -43,9 +43,10 @@ import {
 } from "@/lib/storage";
 import {
   buildShareText,
-  copyToClipboard,
+  downloadShareCardPng,
   formatCountdown,
   formatDuration,
+  shareTextOrCopy,
 } from "@/lib/share";
 import { trackEvent } from "@/lib/analytics";
 import { useStats } from "./StatsContext";
@@ -58,17 +59,26 @@ import {
   IconChart,
   IconCheck,
   IconClock,
-  IconCopy,
+  IconDownload,
   IconRefresh,
+  IconShare,
 } from "./Icons";
 
 interface MiddleWordBoardProps {
-  mode: "daily" | "unlimited";
+  mode: "daily" | "unlimited" | "archive";
+  lockedDifficulty?: Difficulty;
+  archiveDateUtc?: string;
+  onGameFinished?: () => void;
 }
 
 type LoadStatus = "loading" | "ready" | "error";
 
-export function MiddleWordBoard({ mode }: MiddleWordBoardProps) {
+export function MiddleWordBoard({
+  mode,
+  lockedDifficulty,
+  archiveDateUtc,
+  onGameFinished,
+}: MiddleWordBoardProps) {
   const { stats, settings, storageAvailable, openStatsModal, recordGameFinished, updateSettings } =
     useStats();
 
@@ -92,22 +102,33 @@ export function MiddleWordBoard({ mode }: MiddleWordBoardProps) {
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [countdownMs, setCountdownMs] = useState<number>(0);
 
-  const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "fallback">("idle");
+  const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "shared" | "fallback">("idle");
+  const [imageSaved, setImageSaved] = useState(false);
   const [showConfetti, setShowConfetti] = useState(false);
 
   const inputRef = useRef<HTMLInputElement | null>(null);
   const submitLockRef = useRef(false);
 
-  const persistState = useCallback((nextPuzzle: Puzzle, nextState: GameState) => {
-    const storage = getBrowserStorage();
-    if (!storage) return;
-    if (nextPuzzle.mode === "daily" && nextPuzzle.date) {
-      safeWriteJson(storage, STORAGE_KEYS.daily(nextPuzzle.date), nextState);
-    } else if (nextPuzzle.mode === "unlimited") {
-      safeWriteJson(storage, STORAGE_KEYS.unlimitedPuzzle, nextPuzzle);
-      safeWriteJson(storage, STORAGE_KEYS.unlimited, nextState);
-    }
-  }, []);
+  const persistState = useCallback(
+    (nextPuzzle: Puzzle, nextState: GameState) => {
+      const storage = getBrowserStorage();
+      if (!storage) return;
+      if (nextPuzzle.mode === "daily" && nextPuzzle.date) {
+        safeWriteJson(storage, STORAGE_KEYS.daily(nextPuzzle.date), nextState);
+      } else if (nextPuzzle.mode === "archive" && nextPuzzle.date) {
+        safeWriteJson(storage, STORAGE_KEYS.archive(nextPuzzle.date), nextState);
+      } else if (nextPuzzle.mode === "unlimited") {
+        if (lockedDifficulty) {
+          safeWriteJson(storage, STORAGE_KEYS.unlimitedPuzzleByDifficulty(lockedDifficulty), nextPuzzle);
+          safeWriteJson(storage, STORAGE_KEYS.unlimitedByDifficulty(lockedDifficulty), nextState);
+        } else {
+          safeWriteJson(storage, STORAGE_KEYS.unlimitedPuzzle, nextPuzzle);
+          safeWriteJson(storage, STORAGE_KEYS.unlimited, nextState);
+        }
+      }
+    },
+    [lockedDifficulty]
+  );
 
   const startFreshUnlimited = useCallback(
     (loaded: LoadedGameAssets, targetDifficulty: Difficulty) => {
@@ -137,48 +158,62 @@ export function MiddleWordBoard({ mode }: MiddleWordBoardProps) {
       setInputValue("");
       setErrorMessage(null);
       setCopyStatus("idle");
+      setImageSaved(false);
       setShowConfetti(false);
       setCorruptNotice(false);
 
       if (storage) {
         safeWriteJson(storage, STORAGE_KEYS.recentUnlimitedTargets, updatedRecent);
-        safeWriteJson(storage, STORAGE_KEYS.unlimitedPuzzle, nextPuzzle);
-        safeWriteJson(storage, STORAGE_KEYS.unlimited, nextState);
+        if (lockedDifficulty) {
+          safeWriteJson(storage, STORAGE_KEYS.unlimitedPuzzleByDifficulty(lockedDifficulty), nextPuzzle);
+          safeWriteJson(storage, STORAGE_KEYS.unlimitedByDifficulty(lockedDifficulty), nextState);
+        } else {
+          safeWriteJson(storage, STORAGE_KEYS.unlimitedPuzzle, nextPuzzle);
+          safeWriteJson(storage, STORAGE_KEYS.unlimited, nextState);
+          updateSettings({ lastUnlimitedDifficulty: targetDifficulty });
+        }
       }
-      updateSettings({ lastUnlimitedDifficulty: targetDifficulty });
       trackEvent("new_game", { mode: "unlimited", difficulty: targetDifficulty });
     },
-    [updateSettings]
+    [lockedDifficulty, updateSettings]
   );
 
-  const loadDailyForDate = useCallback((loaded: LoadedGameAssets, dateUtc: string) => {
-    const dailyPuzzle = resolveDailyPuzzle(loaded, dateUtc);
-    const storage = getBrowserStorage();
-    const saved = safeReadJson(storage, STORAGE_KEYS.daily(dateUtc), isValidGameState);
+  const loadDailyForDate = useCallback(
+    (loaded: LoadedGameAssets, dateUtc: string, asArchive: boolean = false) => {
+      const basePuzzle = resolveDailyPuzzle(loaded, dateUtc);
+      const targetPuzzle: Puzzle = asArchive
+        ? { ...basePuzzle, mode: "archive", id: `archive-${basePuzzle.dictionaryVersion}-${dateUtc}` }
+        : basePuzzle;
+      const storage = getBrowserStorage();
+      const storageKey = asArchive ? STORAGE_KEYS.archive(dateUtc) : STORAGE_KEYS.daily(dateUtc);
+      const saved = safeReadJson(storage, storageKey, isValidGameState);
 
-    let initialState = createInitialGameState(dailyPuzzle);
-    if (
-      saved.data &&
-      saved.data.puzzleId === dailyPuzzle.id &&
-      saved.data.dictionaryVersion === dailyPuzzle.dictionaryVersion
-    ) {
-      initialState = saved.data;
-      setCorruptNotice(false);
-    } else if (saved.corrupted) {
-      setCorruptNotice(true);
-    } else {
-      setCorruptNotice(false);
-    }
+      let initialState = createInitialGameState(targetPuzzle);
+      if (
+        saved.data &&
+        saved.data.puzzleId === targetPuzzle.id &&
+        saved.data.dictionaryVersion === targetPuzzle.dictionaryVersion
+      ) {
+        initialState = saved.data;
+        setCorruptNotice(false);
+      } else if (saved.corrupted) {
+        setCorruptNotice(true);
+      } else {
+        setCorruptNotice(false);
+      }
 
-    setDifficulty("classic");
-    setPuzzle(dailyPuzzle);
-    setGameState(initialState);
-    setInputValue("");
-    setErrorMessage(null);
-    setCopyStatus("idle");
-    setShowConfetti(false);
-    setNewDayAvailableUtc(null);
-  }, []);
+      setDifficulty("classic");
+      setPuzzle(targetPuzzle);
+      setGameState(initialState);
+      setInputValue("");
+      setErrorMessage(null);
+      setCopyStatus("idle");
+      setImageSaved(false);
+      setShowConfetti(false);
+      setNewDayAvailableUtc(null);
+    },
+    []
+  );
 
   const initializeGame = useCallback(async () => {
     setLoadStatus("loading");
@@ -189,17 +224,27 @@ export function MiddleWordBoard({ mode }: MiddleWordBoardProps) {
 
       if (mode === "daily") {
         const todayUtc = getUtcDateString(new Date());
-        loadDailyForDate(loaded, todayUtc);
+        loadDailyForDate(loaded, todayUtc, false);
+      } else if (mode === "archive") {
+        const targetDate = archiveDateUtc || getUtcDateString(new Date());
+        loadDailyForDate(loaded, targetDate, true);
       } else {
         const storage = getBrowserStorage();
-        const savedPuzzle = safeReadJson(storage, STORAGE_KEYS.unlimitedPuzzle, isValidPuzzle);
-        const savedState = safeReadJson(storage, STORAGE_KEYS.unlimited, isValidGameState);
+        const puzzleKey = lockedDifficulty
+          ? STORAGE_KEYS.unlimitedPuzzleByDifficulty(lockedDifficulty)
+          : STORAGE_KEYS.unlimitedPuzzle;
+        const stateKey = lockedDifficulty
+          ? STORAGE_KEYS.unlimitedByDifficulty(lockedDifficulty)
+          : STORAGE_KEYS.unlimited;
+        const savedPuzzle = safeReadJson(storage, puzzleKey, isValidPuzzle);
+        const savedState = safeReadJson(storage, stateKey, isValidGameState);
 
         if (
           savedPuzzle.data &&
           savedState.data &&
           savedPuzzle.data.id === savedState.data.puzzleId &&
           savedPuzzle.data.dictionaryVersion === loaded.dict.version &&
+          (!lockedDifficulty || savedPuzzle.data.difficulty === lockedDifficulty) &&
           validatePuzzleIntegrity(savedPuzzle.data, loaded.dict).ok
         ) {
           setDifficulty(savedPuzzle.data.difficulty);
@@ -210,7 +255,7 @@ export function MiddleWordBoard({ mode }: MiddleWordBoardProps) {
           if (savedPuzzle.corrupted || savedState.corrupted) {
             setCorruptNotice(true);
           }
-          startFreshUnlimited(loaded, settings.lastUnlimitedDifficulty || "classic");
+          startFreshUnlimited(loaded, lockedDifficulty ?? (settings.lastUnlimitedDifficulty || "classic"));
         }
       }
 
@@ -221,13 +266,20 @@ export function MiddleWordBoard({ mode }: MiddleWordBoardProps) {
         err instanceof Error ? err.message : "Could not load the word dictionary. Please try again."
       );
     }
-  }, [loadDailyForDate, mode, settings.lastUnlimitedDifficulty, startFreshUnlimited]);
+  }, [
+    archiveDateUtc,
+    loadDailyForDate,
+    lockedDifficulty,
+    mode,
+    settings.lastUnlimitedDifficulty,
+    startFreshUnlimited,
+  ]);
 
   useEffect(() => {
     void initializeGame();
-    // Only re-initialize when switching mode
+    // Only re-initialize when switching mode, lockedDifficulty, or archiveDateUtc
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode]);
+  }, [mode, lockedDifficulty, archiveDateUtc]);
 
   // Live timer + UTC midnight countdown & rollover detection
   useEffect(() => {
@@ -312,6 +364,7 @@ export function MiddleWordBoard({ mode }: MiddleWordBoardProps) {
 
       if (isGameFinished(result.state)) {
         recordGameFinished(result.state, puzzle);
+        onGameFinished?.();
         const elapsedSec = Math.round(getElapsedMs(result.state, result.state.finishedAt) / 1000);
         trackEvent("game_complete", {
           mode: puzzle.mode,
@@ -378,13 +431,27 @@ export function MiddleWordBoard({ mode }: MiddleWordBoardProps) {
     if (!gameState || !puzzle) return;
     const text = buildShareText(gameState, puzzle);
     trackEvent("share_click", { mode: puzzle.mode, difficulty: puzzle.difficulty });
-    const ok = await copyToClipboard(text);
-    if (ok) {
+    const outcome = await shareTextOrCopy(text, "Middle Word Game");
+    if (outcome === "webshare") {
+      setCopyStatus("shared");
+      trackEvent("share_success", { mode: puzzle.mode, difficulty: puzzle.difficulty, method: "webshare" });
+      window.setTimeout(() => setCopyStatus("idle"), 2500);
+    } else if (outcome === "clipboard") {
       setCopyStatus("copied");
-      trackEvent("share_success", { mode: puzzle.mode, difficulty: puzzle.difficulty });
+      trackEvent("share_success", { mode: puzzle.mode, difficulty: puzzle.difficulty, method: "clipboard" });
       window.setTimeout(() => setCopyStatus("idle"), 2500);
     } else {
       setCopyStatus("fallback");
+    }
+  };
+
+  const handleSaveCard = () => {
+    if (!gameState || !puzzle) return;
+    const ok = downloadShareCardPng(gameState, puzzle);
+    if (ok) {
+      setImageSaved(true);
+      trackEvent("share_success", { mode: puzzle.mode, difficulty: puzzle.difficulty, method: "png_card" });
+      window.setTimeout(() => setImageSaved(false), 2500);
     }
   };
 
@@ -442,55 +509,58 @@ export function MiddleWordBoard({ mode }: MiddleWordBoardProps) {
   const hintsLeft = Math.max(0, puzzle.maxHints - gameState.hintsUsed);
   const canUseHint = !finished && getNextHint(gameState, puzzle) !== null;
   const shareText = finished ? buildShareText(gameState, puzzle) : "";
-  const activeStatsBucket = mode === "daily" ? stats.daily : stats.unlimited;
+  const activeStatsBucket =
+    mode === "daily" ? stats.daily : mode === "archive" ? stats.archive : stats.unlimited;
 
   return (
     <div className="mx-auto w-full max-w-[580px]">
       {/* Mode Switch Bar */}
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div
-          className="inline-flex rounded-xl border border-[#D5E1DA] bg-[#F3F6F4] p-1"
-          role="navigation"
-          aria-label="Game mode switch"
-        >
-          <Link
-            href="/"
-            onClick={() => trackEvent("mode_switch", { to: "daily" })}
-            className={`inline-flex min-h-10 items-center rounded-lg px-4 text-sm font-semibold transition ${
-              mode === "daily"
-                ? "bg-[#267653] text-white shadow-xs"
-                : "text-[#4A6359] hover:text-[#172D24]"
-            }`}
+      {mode !== "archive" ? (
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div
+            className="inline-flex rounded-xl border border-[#D5E1DA] bg-[#F3F6F4] p-1"
+            role="navigation"
+            aria-label="Game mode switch"
           >
-            Daily Challenge
-          </Link>
-          <Link
-            href="/unlimited"
-            onClick={() => trackEvent("mode_switch", { to: "unlimited" })}
-            className={`inline-flex min-h-10 items-center rounded-lg px-4 text-sm font-semibold transition ${
-              mode === "unlimited"
-                ? "bg-[#267653] text-white shadow-xs"
-                : "text-[#4A6359] hover:text-[#172D24]"
-            }`}
+            <Link
+              href="/"
+              onClick={() => trackEvent("mode_switch", { to: "daily" })}
+              className={`inline-flex min-h-10 items-center rounded-lg px-4 text-sm font-semibold transition ${
+                mode === "daily"
+                  ? "bg-[#267653] text-white shadow-xs"
+                  : "text-[#4A6359] hover:text-[#172D24]"
+              }`}
+            >
+              Daily Challenge
+            </Link>
+            <Link
+              href="/unlimited"
+              onClick={() => trackEvent("mode_switch", { to: "unlimited" })}
+              className={`inline-flex min-h-10 items-center rounded-lg px-4 text-sm font-semibold transition ${
+                mode === "unlimited"
+                  ? "bg-[#267653] text-white shadow-xs"
+                  : "text-[#4A6359] hover:text-[#172D24]"
+              }`}
+            >
+              Unlimited
+            </Link>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => openStatsModal(mode)}
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#D5E1DA] bg-white px-3 text-xs font-semibold text-[#172D24] transition hover:border-[#267653]"
           >
-            Unlimited
-          </Link>
+            <IconChart className="h-4 w-4 text-[#267653]" />
+            <span>
+              Streak: <strong>{activeStatsBucket.currentStreak}</strong>
+            </span>
+          </button>
         </div>
+      ) : null}
 
-        <button
-          type="button"
-          onClick={() => openStatsModal(mode)}
-          className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#D5E1DA] bg-white px-3 text-xs font-semibold text-[#172D24] transition hover:border-[#267653]"
-        >
-          <IconChart className="h-4 w-4 text-[#267653]" />
-          <span>
-            Streak: <strong>{activeStatsBucket.currentStreak}</strong>
-          </span>
-        </button>
-      </div>
-
-      {/* Unlimited Difficulty Selector */}
-      {mode === "unlimited" ? (
+      {/* Unlimited Difficulty Selector (hidden on locked /easy and /hard pages) */}
+      {mode === "unlimited" && !lockedDifficulty ? (
         <div className="mb-3 rounded-xl border border-[#D5E1DA] bg-white p-2.5">
           <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Select difficulty">
             {(["easy", "classic", "hard"] as const).map((diff) => {
@@ -616,10 +686,10 @@ export function MiddleWordBoard({ mode }: MiddleWordBoardProps) {
         {/* Status Header Row */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D5E1DA] pb-3">
           <div className="flex flex-wrap items-center gap-2">
-            {mode === "daily" ? (
+            {mode === "daily" || mode === "archive" ? (
               <>
                 <span className="rounded-lg bg-[#172D24] px-2.5 py-1 font-[family-name:var(--font-display)] text-xs font-bold tracking-wide text-white">
-                  DAILY #{String(puzzle.puzzleNumber ?? 1).padStart(3, "0")}
+                  {mode === "archive" ? "ARCHIVE" : "DAILY"} #{String(puzzle.puzzleNumber ?? 1).padStart(3, "0")}
                 </span>
                 <span className="text-xs font-medium text-[#4A6359]">{puzzle.date} UTC</span>
               </>
@@ -837,23 +907,41 @@ export function MiddleWordBoard({ mode }: MiddleWordBoardProps) {
                 onClick={handleShare}
                 className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-[#267653] px-4 text-sm font-bold text-white transition hover:bg-[#1D5D41]"
               >
-                {copyStatus === "copied" ? (
+                {copyStatus === "copied" || copyStatus === "shared" ? (
                   <>
                     <IconCheck className="h-4 w-4" />
-                    <span>Copied Result!</span>
+                    <span>{copyStatus === "shared" ? "Shared!" : "Copied Result!"}</span>
                   </>
                 ) : (
                   <>
-                    <IconCopy className="h-4 w-4" />
-                    <span>Copy Spoiler-Free Result</span>
+                    <IconShare className="h-4 w-4" />
+                    <span>Share Result</span>
                   </>
                 )}
               </button>
 
-              {mode === "daily" ? (
+              <button
+                type="button"
+                onClick={handleSaveCard}
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[#D5E1DA] bg-[#F3F6F4] px-4 text-sm font-bold text-[#172D24] transition hover:border-[#267653]"
+              >
+                {imageSaved ? (
+                  <>
+                    <IconCheck className="h-4 w-4 text-[#267653]" />
+                    <span>Saved PNG</span>
+                  </>
+                ) : (
+                  <>
+                    <IconDownload className="h-4 w-4" />
+                    <span>Score Card</span>
+                  </>
+                )}
+              </button>
+
+              {mode === "daily" || mode === "archive" ? (
                 <Link
                   href="/unlimited"
-                  onClick={() => trackEvent("mode_switch", { to: "unlimited", from: "daily_result" })}
+                  onClick={() => trackEvent("mode_switch", { to: "unlimited", from: `${mode}_result` })}
                   className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-[#172D24] bg-white px-4 text-sm font-bold text-[#172D24] transition hover:bg-[#F3F6F4]"
                 >
                   <span>Play Unlimited</span>

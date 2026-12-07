@@ -21,6 +21,98 @@
   color-scheme: light;
 }
 
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --color-bg: #0f1714;
+  --color-surface: #17231e;
+  --color-surface-strong: #1e2f28;
+  --color-border: #2a3f36;
+  --color-ink: #edf4f0;
+  --color-ink-muted: #9eb5aa;
+  --color-primary: #39a374;
+  --color-primary-hover: #2e8a61;
+  --color-direction: #5ca1eb;
+  --color-direction-dark: #93c5fd;
+  --color-accent: #e5a447;
+  --color-accent-ink: #fbd38d;
+}
+
+/* Semantic dark-mode overrides for surface, border, and ink tokens */
+html[data-theme="dark"] body {
+  background-color: var(--color-bg);
+  color: var(--color-ink);
+}
+
+html[data-theme="dark"] .bg-white,
+html[data-theme="dark"] .bg-white\/95,
+html[data-theme="dark"] .bg-white\/80,
+html[data-theme="dark"] .bg-white\/70,
+html[data-theme="dark"] .bg-white\/60 {
+  background-color: #131e1a !important;
+}
+
+html[data-theme="dark"] .bg-\[\#F3F6F4\] {
+  background-color: #182621 !important;
+}
+
+html[data-theme="dark"] .bg-\[\#E5EDE8\] {
+  background-color: #21342d !important;
+}
+
+html[data-theme="dark"] .bg-\[\#E8F5EE\] {
+  background-color: #153326 !important;
+}
+
+html[data-theme="dark"] .bg-\[\#EDF5FC\] {
+  background-color: #16293d !important;
+}
+
+html[data-theme="dark"] .bg-\[\#FEF5E7\] {
+  background-color: #332612 !important;
+}
+
+html[data-theme="dark"] .bg-\[\#FEF3F2\] {
+  background-color: #351818 !important;
+}
+
+html[data-theme="dark"] .border-\[\#E5EDE8\],
+html[data-theme="dark"] .border-\[\#D5E1DA\],
+html[data-theme="dark"] .border-\[\#C2D4CA\] {
+  border-color: #2c433a !important;
+}
+
+html[data-theme="dark"] .text-\[\#172D24\] {
+  color: #edf4f0 !important;
+}
+
+html[data-theme="dark"] .text-\[\#4A6359\],
+html[data-theme="dark"] .text-\[\#6B8278\],
+html[data-theme="dark"] .text-\[\#7A8F86\] {
+  color: #a5bbb0 !important;
+}
+
+html[data-theme="dark"] .text-\[\#267653\] {
+  color: #4cc28c !important;
+}
+
+html[data-theme="dark"] .text-\[\#1D5694\] {
+  color: #7cc0ff !important;
+}
+
+html[data-theme="dark"] .text-\[\#7A4B08\] {
+  color: #f6c978 !important;
+}
+
+html[data-theme="dark"] .text-\[\#B42318\],
+html[data-theme="dark"] .text-\[\#7A271A\] {
+  color: #fca5a5 !important;
+}
+
+html[data-theme="dark"] .bg-\[\#172D24\] {
+  background-color: #267653 !important;
+  color: #ffffff !important;
+}
+
 html {
   scroll-behavior: smooth;
 }
