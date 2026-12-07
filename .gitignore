@@ -1,0 +1,34 @@
+# Dependencies
+/node_modules
+/.pnp
+.pnp.*
+
+# Next.js & OpenNext & Cloudflare
+/.next/
+/out/
+/.open-next/
+/.wrangler/
+/build
+*.tsbuildinfo
+next-env.d.ts
+
+# Testing & coverage
+/coverage
+
+# Env files
+.env
+.env.*
+!.env.example
+
+# Local reference documents (do not commit or deploy large PDFs or internal PRDs)
+*.pdf
+做站全套操作实践手册.pdf
+MiddleWordGame_PRD_*.md
+
+# Temporary / OS files
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*
+.cache/
+scripts/build-dictionary/.tmp/

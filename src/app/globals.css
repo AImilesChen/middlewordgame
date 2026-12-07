@@ -1,0 +1,72 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-dm-sans), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: var(--font-space-grotesk), var(--font-dm-sans), system-ui, sans-serif;
+  --color-bg: #ffffff;
+  --color-surface: #f3f6f4;
+  --color-surface-strong: #e5ede8;
+  --color-border: #d5e1da;
+  --color-ink: #172d24;
+  --color-ink-muted: #4a6359;
+  --color-primary: #267653;
+  --color-primary-hover: #1d5d41;
+  --color-direction: #387ac1;
+  --color-direction-dark: #1d5694;
+  --color-accent: #e5a447;
+  --color-accent-ink: #7a4b08;
+}
+
+:root {
+  color-scheme: light;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+
+/* Prevent iOS Safari auto-zoom on input focus */
+input,
+select,
+textarea {
+  font-size: 16px;
+}
+
+/* Visible accessible focus ring */
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+@keyframes confetti-fall {
+  0% {
+    transform: translateY(-10px) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(220px) rotate(360deg);
+    opacity: 0;
+  }
+}
+
+.confetti-piece {
+  animation: confetti-fall 1.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .confetti-piece {
+    animation: none !important;
+    display: none !important;
+  }
+}
