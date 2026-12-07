@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildOtpEmailRaw,
+  buildSessionCookieHeader,
+  generateOtpCode,
+  isAllowedAdminEmail,
+  parseCookie,
+} from "../src/lib/community/admin-auth";
+import {
   containsWholeWord,
   detectSpamOrLinks,
   generateEditToken,
@@ -93,5 +100,34 @@ describe("comment moderation & anti-spam rules", () => {
     expect(normalized).not.toBeNull();
     expect(normalized?.status).toBe("approved");
     expect(normalized?.editToken).toBe("");
+  });
+});
+
+describe("admin email OTP auth helpers", () => {
+  it("authorizes only the configured admin email (case-insensitive)", () => {
+    expect(isAllowedAdminEmail("veryhappygou@gmail.com")).toBe(true);
+    expect(isAllowedAdminEmail("  VeryHappyGou@Gmail.com ")).toBe(true);
+    expect(isAllowedAdminEmail("hello@middlewordgame.win")).toBe(false);
+    expect(isAllowedAdminEmail("attacker@example.com")).toBe(false);
+  });
+
+  it("generates 6-digit numeric OTP codes and valid RFC 5322 emails", () => {
+    const code = generateOtpCode();
+    expect(code).toMatch(/^\d{6}$/);
+    const raw = buildOtpEmailRaw(code);
+    expect(raw).toContain("From: MiddleWordGame Admin <hello@middlewordgame.win>");
+    expect(raw).toContain("To: veryhappygou@gmail.com");
+    expect(raw).toContain(code);
+  });
+
+  it("parses cookies and builds HttpOnly Secure session headers", () => {
+    const header = buildSessionCookieHeader("abc123", 1209600, true);
+    expect(header).toContain("mw_admin_session=abc123");
+    expect(header).toContain("HttpOnly");
+    expect(header).toContain("Secure");
+    expect(header).toContain("SameSite=Lax");
+    expect(parseCookie("foo=bar; mw_admin_session=abc123; theme=dark", "mw_admin_session")).toBe(
+      "abc123"
+    );
   });
 });

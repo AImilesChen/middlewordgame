@@ -20,6 +20,12 @@
       "id": "76469be0bba1465c8f15ca0a2804f5f0"
     }
   ],
+  "send_email": [
+    {
+      "name": "ADMIN_EMAIL",
+      "destination_address": "veryhappygou@gmail.com"
+    }
+  ],
   "observability": {
     "enabled": true
   },

@@ -4,9 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { IconAlert, IconCheck } from "@/components/game/Icons";
 import type { ModerationSettings, PublicComment } from "@/lib/community/moderation";
 
-const ADMIN_KEY_SESSION_STORAGE = "mw:admin:comments-key";
-
 type FilterTab = "pending" | "approved" | "all";
+type LoginStep = "email" | "code";
 
 function formatTimestamp(iso: string): string {
   const ms = Date.parse(iso);
@@ -15,12 +14,23 @@ function formatTimestamp(iso: string): string {
 }
 
 export function AdminCommentsClient() {
-  const [adminKey, setAdminKey] = useState("");
-  const [keyInput, setKeyInput] = useState("");
+  // Auth state
+  const [checkingSession, setCheckingSession] = useState(true);
   const [authenticated, setAuthenticated] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [authError, setAuthError] = useState<string | null>(null);
+  const [fallbackKey, setFallbackKey] = useState("");
+  const [showKeyLogin, setShowKeyLogin] = useState(false);
 
+  // Email OTP state
+  const [loginStep, setLoginStep] = useState<LoginStep>("email");
+  const [emailInput, setEmailInput] = useState("");
+  const [codeInput, setCodeInput] = useState("");
+  const [keyInput, setKeyInput] = useState("");
+  const [authBusy, setAuthBusy] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [authInfo, setAuthInfo] = useState<string | null>(null);
+
+  // Dashboard state
+  const [loading, setLoading] = useState(false);
   const [comments, setComments] = useState<PublicComment[]>([]);
   const [settings, setSettings] = useState<ModerationSettings>({ requireApproval: true });
   const [tab, setTab] = useState<FilterTab>("pending");
@@ -44,87 +54,179 @@ export function AdminCommentsClient() {
     }, 4000);
   }, []);
 
-  const loadData = useCallback(async (key: string, silent = false) => {
-    if (!silent) setLoading(true);
-    setAuthError(null);
-    setActionError(null);
-    try {
-      const res = await fetch("/api/admin/comments", {
-        cache: "no-store",
-        headers: { "x-admin-key": key },
-      });
-      if (res.status === 401) {
-        setAuthenticated(false);
-        setAdminKey("");
-        try {
-          window.sessionStorage.removeItem(ADMIN_KEY_SESSION_STORAGE);
-        } catch {
-          // ignore
-        }
-        setAuthError("Invalid admin key. Please check your COMMENTS_ADMIN_KEY secret.");
-        return false;
-      }
-      if (!res.ok) {
-        setActionError("Failed to load comments from server.");
-        return false;
-      }
-      const data = (await res.json()) as {
-        comments: PublicComment[];
-        settings: ModerationSettings;
-      };
-      setComments(Array.isArray(data.comments) ? data.comments : []);
-      if (data.settings) setSettings(data.settings);
-      setAdminKey(key);
-      setAuthenticated(true);
-      try {
-        window.sessionStorage.setItem(ADMIN_KEY_SESSION_STORAGE, key);
-      } catch {
-        // ignore
-      }
-      return true;
-    } catch {
-      setActionError("Network error while contacting moderation API.");
-      return false;
-    } finally {
-      if (!silent) setLoading(false);
-    }
-  }, []);
+  const buildAuthHeaders = useCallback(
+    (includeJson = false, overrideKey?: string): Record<string, string> => {
+      const headers: Record<string, string> = {};
+      if (includeJson) headers["Content-Type"] = "application/json";
+      const k = overrideKey ?? fallbackKey;
+      if (k) headers["x-admin-key"] = k;
+      return headers;
+    },
+    [fallbackKey]
+  );
 
-  useEffect(() => {
-    try {
-      const saved = window.sessionStorage.getItem(ADMIN_KEY_SESSION_STORAGE);
-      if (saved) {
-        void loadData(saved);
+  const loadData = useCallback(
+    async (opts?: { silent?: boolean; overrideKey?: string }) => {
+      if (!opts?.silent) setLoading(true);
+      setActionError(null);
+      try {
+        const res = await fetch("/api/admin/comments", {
+          cache: "no-store",
+          credentials: "same-origin",
+          headers: buildAuthHeaders(false, opts?.overrideKey),
+        });
+        if (res.status === 401) {
+          setAuthenticated(false);
+          return false;
+        }
+        if (!res.ok) {
+          setActionError("Failed to load comments from server.");
+          return false;
+        }
+        const data = (await res.json()) as {
+          comments: PublicComment[];
+          settings: ModerationSettings;
+        };
+        setComments(Array.isArray(data.comments) ? data.comments : []);
+        if (data.settings) setSettings(data.settings);
+        setAuthenticated(true);
+        return true;
+      } catch {
+        setActionError("Network error while contacting moderation API.");
+        return false;
+      } finally {
+        if (!opts?.silent) setLoading(false);
       }
-    } catch {
-      // ignore
-    }
+    },
+    [buildAuthHeaders]
+  );
+
+  // Auto-check existing 14-day HttpOnly session cookie on load
+  useEffect(() => {
+    let active = true;
+    loadData({ silent: true }).finally(() => {
+      if (active) setCheckingSession(false);
+    });
+    return () => {
+      active = false;
+    };
   }, [loadData]);
 
-  const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
+  const handleRequestCode = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (authBusy) return;
+    setAuthError(null);
+    setAuthInfo(null);
+
+    const email = emailInput.trim().toLowerCase();
+    if (!email || !email.includes("@")) {
+      setAuthError("Please enter your admin email address.");
+      return;
+    }
+
+    setAuthBusy(true);
+    try {
+      const res = await fetch("/api/admin/auth/request", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        error?: string;
+        message?: string;
+      };
+      if (!res.ok) {
+        setAuthError(data.error ?? "Could not send login code.");
+        return;
+      }
+      setLoginStep("code");
+      setCodeInput("");
+      setAuthInfo(
+        data.message ?? `A 6-digit login code was sent to ${email}. Check your inbox (or spam folder).`
+      );
+    } catch {
+      setAuthError("Network error while sending login code.");
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handleVerifyCode = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (authBusy) return;
+    setAuthError(null);
+
+    const cleanCode = codeInput.replace(/\s+/g, "");
+    if (!/^\d{6}$/.test(cleanCode)) {
+      setAuthError("Please enter the 6-digit code from your email.");
+      return;
+    }
+
+    setAuthBusy(true);
+    try {
+      const res = await fetch("/api/admin/auth/verify", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: emailInput.trim().toLowerCase(),
+          code: cleanCode,
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        setAuthError(data.error ?? "Invalid or expired code.");
+        return;
+      }
+
+      setCodeInput("");
+      setAuthInfo(null);
+      await loadData();
+    } catch {
+      setAuthError("Network error while verifying code.");
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handleBackupKeyLogin = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const trimmed = keyInput.trim();
     if (!trimmed) {
-      setAuthError("Please enter the admin key.");
+      setAuthError("Please enter the backup admin key.");
       return;
     }
-    const ok = await loadData(trimmed);
-    if (ok) setKeyInput("");
+    setAuthBusy(true);
+    setAuthError(null);
+    const ok = await loadData({ overrideKey: trimmed });
+    setAuthBusy(false);
+    if (ok) {
+      setFallbackKey(trimmed);
+      setKeyInput("");
+    } else {
+      setAuthError("Invalid backup admin key.");
+    }
   };
 
-  const handleSignOut = () => {
-    setAuthenticated(false);
-    setAdminKey("");
-    setComments([]);
-    setKeyInput("");
-    setEditingId(null);
-    setConfirmDeleteId(null);
-    setConfirmClearPending(false);
+  const handleSignOut = async () => {
     try {
-      window.sessionStorage.removeItem(ADMIN_KEY_SESSION_STORAGE);
+      await fetch("/api/admin/auth/logout", {
+        method: "POST",
+        credentials: "same-origin",
+      });
     } catch {
       // ignore
     }
+    setAuthenticated(false);
+    setFallbackKey("");
+    setComments([]);
+    setLoginStep("email");
+    setCodeInput("");
+    setAuthError(null);
+    setAuthInfo(null);
+    setEditingId(null);
+    setConfirmDeleteId(null);
+    setConfirmClearPending(false);
   };
 
   const runAdminPatch = async (
@@ -137,12 +239,14 @@ export function AdminCommentsClient() {
     try {
       const res = await fetch("/api/admin/comments", {
         method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          "x-admin-key": adminKey,
-        },
+        credentials: "same-origin",
+        headers: buildAuthHeaders(true),
         body: JSON.stringify(payload),
       });
+      if (res.status === 401) {
+        setAuthenticated(false);
+        return false;
+      }
       const data = (await res.json().catch(() => ({}))) as {
         error?: string;
         comments?: PublicComment[];
@@ -174,12 +278,14 @@ export function AdminCommentsClient() {
     try {
       const res = await fetch("/api/admin/comments", {
         method: "DELETE",
-        headers: {
-          "Content-Type": "application/json",
-          "x-admin-key": adminKey,
-        },
+        credentials: "same-origin",
+        headers: buildAuthHeaders(true),
         body: JSON.stringify(payload),
       });
+      if (res.status === 401) {
+        setAuthenticated(false);
+        return false;
+      }
       const data = (await res.json().catch(() => ({}))) as {
         error?: string;
         comments?: PublicComment[];
@@ -210,6 +316,14 @@ export function AdminCommentsClient() {
     return true;
   });
 
+  if (checkingSession) {
+    return (
+      <div className="mx-auto max-w-md py-16 text-center text-sm text-[#4A6359]">
+        Checking admin session…
+      </div>
+    );
+  }
+
   if (!authenticated) {
     return (
       <div className="mx-auto max-w-md py-12">
@@ -218,49 +332,177 @@ export function AdminCommentsClient() {
             Private Moderation Console
           </p>
           <h1 className="mt-2 font-[family-name:var(--font-display)] text-2xl font-bold text-[#172D24]">
-            Comment Moderation
+            Admin Sign In
           </h1>
           <p className="mt-2 text-sm text-[#4A6359]">
-            Enter your Cloudflare Workers <code className="rounded bg-[#F3F6F4] px-1.5 py-0.5 text-xs">COMMENTS_ADMIN_KEY</code> to review, edit, or delete player comments.
+            {showKeyLogin
+              ? "Sign in with your backup admin key."
+              : "Enter your admin email to receive a one-time 6-digit login code. Sessions stay signed in for 14 days."}
           </p>
 
-          <form onSubmit={handleLogin} className="mt-6 space-y-4">
-            <div>
-              <label htmlFor="admin-key-input" className="block text-sm font-bold text-[#172D24]">
-                Admin Key
-              </label>
-              <input
-                id="admin-key-input"
-                type="password"
-                autoComplete="current-password"
-                value={keyInput}
-                onChange={(e) => {
-                  setKeyInput(e.target.value);
-                  if (authError) setAuthError(null);
-                }}
-                placeholder="Paste admin key…"
-                className="mt-1.5 min-h-12 w-full rounded-xl border border-[#D5E1DA] bg-[#F3F6F4]/50 px-4 text-base text-[#172D24] focus:border-[#267653] focus:bg-white"
-              />
-            </div>
+          {showKeyLogin ? (
+            <form onSubmit={handleBackupKeyLogin} className="mt-6 space-y-4">
+              <div>
+                <label htmlFor="admin-key-input" className="block text-sm font-bold text-[#172D24]">
+                  Backup Admin Key
+                </label>
+                <input
+                  id="admin-key-input"
+                  type="password"
+                  autoComplete="current-password"
+                  value={keyInput}
+                  onChange={(e) => {
+                    setKeyInput(e.target.value);
+                    if (authError) setAuthError(null);
+                  }}
+                  placeholder="Paste admin key…"
+                  className="mt-1.5 min-h-12 w-full rounded-xl border border-[#D5E1DA] bg-[#F3F6F4]/50 px-4 text-base text-[#172D24] focus:border-[#267653] focus:bg-white"
+                />
+              </div>
 
-            {authError ? (
-              <p
-                role="alert"
-                className="flex items-center gap-2 rounded-xl bg-[#FEF3F2] px-3.5 py-2.5 text-sm font-semibold text-[#B42318]"
+              {authError ? (
+                <p
+                  role="alert"
+                  className="flex items-center gap-2 rounded-xl bg-[#FEF3F2] px-3.5 py-2.5 text-sm font-semibold text-[#B42318]"
+                >
+                  <IconAlert className="h-4 w-4 shrink-0" />
+                  <span>{authError}</span>
+                </p>
+              ) : null}
+
+              <button
+                type="submit"
+                disabled={authBusy}
+                className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-[#172D24] px-5 text-sm font-bold text-white transition hover:bg-[#267653] disabled:opacity-60"
               >
-                <IconAlert className="h-4 w-4 shrink-0" />
-                <span>{authError}</span>
-              </p>
-            ) : null}
+                {authBusy ? "Verifying…" : "Sign in with Key"}
+              </button>
+            </form>
+          ) : loginStep === "email" ? (
+            <form onSubmit={handleRequestCode} className="mt-6 space-y-4">
+              <div>
+                <label
+                  htmlFor="admin-email-input"
+                  className="block text-sm font-bold text-[#172D24]"
+                >
+                  Admin Email
+                </label>
+                <input
+                  id="admin-email-input"
+                  type="email"
+                  autoComplete="email"
+                  required
+                  value={emailInput}
+                  onChange={(e) => {
+                    setEmailInput(e.target.value);
+                    if (authError) setAuthError(null);
+                  }}
+                  placeholder="Enter your admin email…"
+                  className="mt-1.5 min-h-12 w-full rounded-xl border border-[#D5E1DA] bg-[#F3F6F4]/50 px-4 text-base text-[#172D24] focus:border-[#267653] focus:bg-white"
+                />
+              </div>
 
+              {authError ? (
+                <p
+                  role="alert"
+                  className="flex items-center gap-2 rounded-xl bg-[#FEF3F2] px-3.5 py-2.5 text-sm font-semibold text-[#B42318]"
+                >
+                  <IconAlert className="h-4 w-4 shrink-0" />
+                  <span>{authError}</span>
+                </p>
+              ) : null}
+
+              <button
+                type="submit"
+                disabled={authBusy}
+                className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-[#172D24] px-5 text-sm font-bold text-white transition hover:bg-[#267653] disabled:opacity-60"
+              >
+                {authBusy ? "Sending code…" : "Send 6-digit login code"}
+              </button>
+            </form>
+          ) : (
+            <form onSubmit={handleVerifyCode} className="mt-6 space-y-4">
+              {authInfo ? (
+                <p
+                  role="status"
+                  className="flex items-center gap-2 rounded-xl bg-[#E8F5EE] px-3.5 py-2.5 text-sm font-semibold text-[#267653]"
+                >
+                  <IconCheck className="h-4 w-4 shrink-0" />
+                  <span>{authInfo}</span>
+                </p>
+              ) : null}
+
+              <div>
+                <label
+                  htmlFor="admin-code-input"
+                  className="block text-sm font-bold text-[#172D24]"
+                >
+                  6-Digit Login Code
+                </label>
+                <input
+                  id="admin-code-input"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  maxLength={8}
+                  value={codeInput}
+                  onChange={(e) => {
+                    setCodeInput(e.target.value.replace(/[^\d\s]/g, ""));
+                    if (authError) setAuthError(null);
+                  }}
+                  placeholder="123456"
+                  className="mt-1.5 min-h-12 w-full rounded-xl border border-[#D5E1DA] bg-[#F3F6F4]/50 px-4 text-center font-mono text-xl font-bold tracking-[0.3em] text-[#172D24] focus:border-[#267653] focus:bg-white"
+                />
+              </div>
+
+              {authError ? (
+                <p
+                  role="alert"
+                  className="flex items-center gap-2 rounded-xl bg-[#FEF3F2] px-3.5 py-2.5 text-sm font-semibold text-[#B42318]"
+                >
+                  <IconAlert className="h-4 w-4 shrink-0" />
+                  <span>{authError}</span>
+                </p>
+              ) : null}
+
+              <button
+                type="submit"
+                disabled={authBusy}
+                className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-[#172D24] px-5 text-sm font-bold text-white transition hover:bg-[#267653] disabled:opacity-60"
+              >
+                {authBusy ? "Verifying…" : "Verify & Sign in"}
+              </button>
+
+              <div className="flex items-center justify-between pt-1 text-xs">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLoginStep("email");
+                    setAuthError(null);
+                    setAuthInfo(null);
+                  }}
+                  className="font-semibold text-[#4A6359] hover:text-[#172D24]"
+                >
+                  ← Back / resend code
+                </button>
+                <span className="text-[#6B8278]">Expires in 10 min</span>
+              </div>
+            </form>
+          )}
+
+          <div className="mt-6 border-t border-[#E5EDE8] pt-4 text-center">
             <button
-              type="submit"
-              disabled={loading}
-              className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-[#172D24] px-5 text-sm font-bold text-white transition hover:bg-[#267653] disabled:opacity-60"
+              type="button"
+              onClick={() => {
+                setShowKeyLogin((v) => !v);
+                setAuthError(null);
+                setAuthInfo(null);
+              }}
+              className="text-xs font-semibold text-[#4A6359] underline-offset-2 hover:text-[#172D24] hover:underline"
             >
-              {loading ? "Verifying…" : "Sign in to Moderation"}
+              {showKeyLogin ? "Sign in with email login code instead" : "Use backup admin key"}
             </button>
-          </form>
+          </div>
         </div>
       </div>
     );
@@ -282,14 +524,14 @@ export function AdminCommentsClient() {
           <button
             type="button"
             disabled={loading}
-            onClick={() => void loadData(adminKey)}
+            onClick={() => void loadData()}
             className="inline-flex min-h-10 items-center rounded-xl border border-[#D5E1DA] bg-white px-4 text-sm font-semibold text-[#172D24] transition hover:bg-[#F3F6F4] disabled:opacity-60"
           >
             {loading ? "Refreshing…" : "Refresh"}
           </button>
           <button
             type="button"
-            onClick={handleSignOut}
+            onClick={() => void handleSignOut()}
             className="inline-flex min-h-10 items-center rounded-xl border border-[#D5E1DA] bg-white px-4 text-sm font-semibold text-[#B42318] transition hover:bg-[#FEF3F2]"
           >
             Sign out

@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
-import { getCommentsAdminKey, getCommunityKv, type MinimalKVNamespace } from "@/lib/community/kv";
+import { authorizeAdminRequest } from "@/lib/community/admin-auth";
+import { getCommunityKv, type MinimalKVNamespace } from "@/lib/community/kv";
 import {
   COMMENTS_KV_KEY,
   MODERATION_SETTINGS_KEY,
   normalizeStoredComment,
-  safeEqual,
   sanitizeCommentText,
   toPublicComment,
   type ModerationSettings,
@@ -14,10 +14,8 @@ import {
 export const dynamic = "force-dynamic";
 
 async function authorizeAdmin(request: Request): Promise<boolean> {
-  const secret = await getCommentsAdminKey();
-  if (!secret) return false;
-  const provided = request.headers.get("x-admin-key") ?? "";
-  return safeEqual(provided, secret);
+  const result = await authorizeAdminRequest(request);
+  return result.ok;
 }
 
 async function readStoredComments(kv: MinimalKVNamespace): Promise<StoredComment[]> {
