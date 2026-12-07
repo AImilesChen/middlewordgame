@@ -21,34 +21,19 @@ export default function ContactPage() {
         an email and we will review it carefully.
       </p>
 
-      <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div className="mt-8 grid grid-cols-1 gap-4">
         <div className="rounded-2xl border border-[#D5E1DA] bg-[#F3F6F4] p-6">
           <h2 className="font-[family-name:var(--font-display)] text-lg font-bold text-[#172D24]">
-            General Support &amp; Feedback
+            Support, Feedback &amp; Privacy
           </h2>
           <p className="mt-2 text-sm leading-relaxed text-[#4A6359]">
-            Bug reports, word list feedback, gameplay suggestions, and general inquiries.
+            Bug reports, word list feedback, gameplay suggestions, privacy questions, and copyright attribution.
           </p>
           <a
             href="mailto:hello@middlewordgame.win"
             className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-[#267653] px-4 text-sm font-bold text-white transition hover:bg-[#1D5D41]"
           >
             hello@middlewordgame.win
-          </a>
-        </div>
-
-        <div className="rounded-2xl border border-[#D5E1DA] bg-[#F3F6F4] p-6">
-          <h2 className="font-[family-name:var(--font-display)] text-lg font-bold text-[#172D24]">
-            Privacy &amp; Legal Inquiries
-          </h2>
-          <p className="mt-2 text-sm leading-relaxed text-[#4A6359]">
-            Questions about our Privacy Policy, data practices, or copyright attribution.
-          </p>
-          <a
-            href="mailto:privacy@middlewordgame.win"
-            className="mt-4 inline-flex min-h-11 items-center rounded-xl border border-[#172D24] bg-white px-4 text-sm font-bold text-[#172D24] transition hover:bg-[#E5EDE8]"
-          >
-            privacy@middlewordgame.win
           </a>
         </div>
       </div>

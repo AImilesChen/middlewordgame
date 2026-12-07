@@ -50,7 +50,7 @@ export default function PrivacyPolicyPage() {
             </li>
             <li>
               <strong className="text-[#172D24]">Emails You Send Us:</strong> If you email{" "}
-              <code>hello@middlewordgame.win</code> or <code>privacy@middlewordgame.win</code>, we
+              <code>hello@middlewordgame.win</code>, we
               receive your email address and message content solely to respond to your inquiry.
             </li>
           </ul>
@@ -127,8 +127,8 @@ export default function PrivacyPolicyPage() {
           <p className="mt-2">
             To delete local game data immediately, open <strong>Stats → Clear Local Data</strong> in
             the top navigation bar. To submit any other privacy request, email{" "}
-            <a href="mailto:privacy@middlewordgame.win" className="font-semibold text-[#267653] underline">
-              privacy@middlewordgame.win
+            <a href="mailto:hello@middlewordgame.win" className="font-semibold text-[#267653] underline">
+              hello@middlewordgame.win
             </a>
             .
           </p>
@@ -151,8 +151,8 @@ export default function PrivacyPolicyPage() {
           </h2>
           <p className="mt-2">
             For privacy-related questions, contact{" "}
-            <a href="mailto:privacy@middlewordgame.win" className="font-semibold text-[#267653] underline">
-              privacy@middlewordgame.win
+            <a href="mailto:hello@middlewordgame.win" className="font-semibold text-[#267653] underline">
+              hello@middlewordgame.win
             </a>
             . This Privacy Policy is provided for transparency regarding site operations and does
             not constitute legal advice.
