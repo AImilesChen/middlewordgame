@@ -253,12 +253,12 @@ export default function HomePage() {
               Every Way to Play
             </span>
             <h2 className="mt-1.5 font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight text-[#172D24] sm:text-3xl">
-              More Than One Puzzle a Day
+              More Ways to Play Middle Word Game
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-[#4A6359] sm:text-base">
-              Finished today&apos;s Daily Middle Word? Keep sharpening your alphabetical intuition
-              across endless difficulty tiers, past UTC archives, timed sprints, and head-to-head
-              friend links.
+              Finished today&apos;s Daily Middle Word Game? Keep sharpening your alphabetical
+              intuition across endless difficulty tiers, past UTC archives, timed sprints, and
+              head-to-head friend links.
             </p>
           </div>
 
@@ -499,7 +499,7 @@ export default function HomePage() {
               How to Play
             </span>
             <h2 className="mt-1.5 font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight text-[#172D24] sm:text-3xl">
-              Alphabetical Order + Dictionary Distance
+              How Middle Word Game Works
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-[#4A6359] sm:text-base">
               Middle Word Game is a fast, logical English word-guessing game built around strict
@@ -618,11 +618,11 @@ export default function HomePage() {
               Why Players Love It
             </span>
             <h2 className="mt-1.5 font-[family-name:var(--font-display)] text-2xl font-bold text-[#172D24]">
-              Middle Word vs. Wordle &amp; Contexto
+              Middle Word Game vs. Wordle &amp; Contexto
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-[#4A6359] sm:text-base">
               If you enjoy daily browser word games like Wordle, Contexto, or Semantle, Middle Word
-              adds a completely different mental skill: <strong className="text-[#172D24]">alphabetical range deduction</strong>.
+              Game adds a completely different mental skill: <strong className="text-[#172D24]">alphabetical range deduction</strong>.
             </p>
             <ul className="mt-4 space-y-2.5 text-sm leading-relaxed text-[#4A6359]">
               <li>
@@ -719,11 +719,11 @@ export default function HomePage() {
 
           <div className="lg:col-span-8">
             <h2 className="font-[family-name:var(--font-display)] text-2xl font-bold text-[#172D24]">
-              Frequently Asked Questions
+              Middle Word Game FAQ
             </h2>
             <p className="mt-1.5 text-sm text-[#4A6359]">
-              Everything you need to know about rules, dictionary distance, UTC daily resets,
-              archives, and friend challenges.
+              Everything you need to know about Middle Word Game rules, dictionary distance, UTC
+              daily resets, archives, and friend challenges.
             </p>
             <div className="mt-4">
               <FaqAccordion items={HOME_FAQS} />
