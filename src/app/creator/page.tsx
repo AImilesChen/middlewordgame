@@ -29,6 +29,7 @@ export default function CreatorModePage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(BREADCRUMB_JSON_LD) }}
       />
+      <h1 className="sr-only">Middle Word Game Creator Mode (9:16)</h1>
       <CreatorModeClient />
     </>
   );

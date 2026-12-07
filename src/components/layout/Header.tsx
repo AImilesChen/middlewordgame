@@ -55,7 +55,7 @@ export function Header() {
           className="flex min-h-11 items-center gap-2.5 rounded-lg pr-2 text-[#172D24] transition hover:opacity-90"
         >
           <BrandLogoMark className="h-8 w-8 shrink-0" />
-          <span className="font-[family-name:var(--font-display)] text-lg font-bold tracking-tight">
+          <span className="whitespace-nowrap font-[family-name:var(--font-display)] text-base font-bold tracking-tight sm:text-lg">
             Middle Word
           </span>
         </Link>
