@@ -631,13 +631,13 @@ export function MiddleWordBoard({
     <div
       ref={stageRef}
       className={`mx-auto w-full ${
-        isFullscreen ? "flex min-h-screen flex-col justify-center bg-white p-4 sm:p-8" : "max-w-[920px]"
+        isFullscreen ? "flex min-h-screen flex-col justify-center bg-white p-4 sm:p-8" : "max-w-[1000px]"
       }`}
     >
       {/* Outer Editorial Stage Frame */}
-      <div className="rounded-3xl border border-[#D5E1DA] bg-white p-3 shadow-sm sm:p-4">
+      <div className="rounded-3xl border border-[#D5E1DA] bg-white p-3.5 shadow-sm sm:p-5">
         {/* Stage Header Strip */}
-        <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 px-1">
+        <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2 px-1">
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#267653]">
             <span aria-hidden="true">✦</span>
             <span>
@@ -712,7 +712,7 @@ export function MiddleWordBoard({
         {/* Inner Calm Puzzle Canvas */}
         <section
           aria-label="Middle Word Game board"
-          className="relative overflow-hidden rounded-2xl bg-[#F3F6F4] px-4 py-4 sm:px-7 sm:py-5"
+          className="relative overflow-hidden rounded-2xl bg-[#F3F6F4] px-4 py-6 sm:px-10 sm:py-9"
         >
           <ConfettiBurst active={showConfetti} />
 
@@ -722,7 +722,7 @@ export function MiddleWordBoard({
           </div>
 
           {/* Single Compact Control Row: Mode/Difficulty · Guesses · Streak · Hint · New */}
-          <div className="mx-auto flex max-w-[640px] flex-wrap items-center justify-center gap-2">
+          <div className="mx-auto flex max-w-[680px] flex-wrap items-center justify-center gap-2.5">
             {mode !== "archive" ? (
               <div
                 className="inline-flex rounded-xl border border-[#D5E1DA] bg-[#E9F0EC] p-0.5"
@@ -840,7 +840,7 @@ export function MiddleWordBoard({
             <div
               role="alertdialog"
               aria-labelledby="abandon-title"
-              className="mx-auto mt-4 max-w-[540px] rounded-xl border border-[#E5A447] bg-[#FEF5E7] p-4"
+              className="mx-auto mt-4 max-w-[620px] rounded-xl border border-[#E5A447] bg-[#FEF5E7] p-4"
             >
               <p id="abandon-title" className="text-sm font-semibold text-[#7A4B08]">
                 Switch to {DIFFICULTY_CONFIGS[pendingDifficulty].label} and abandon your current
@@ -868,23 +868,23 @@ export function MiddleWordBoard({
           {/* =====================================================
               CENTERPUZZLE TRACK: EARLIER → [INPUT IN MIDDLE] → LATER
              ===================================================== */}
-          <div className="mx-auto mt-4 max-w-[540px] space-y-2.5">
+          <div className="mx-auto mt-6 max-w-[620px] space-y-3.5">
             {/* Earlier Boundary Card */}
             <div className="overflow-hidden rounded-2xl border border-[#D5E1DA] bg-white shadow-xs">
-              <div className="h-1 w-full bg-[#E9F0EC]">
+              <div className="h-1.5 w-full bg-[#E9F0EC]">
                 <div
                   className="h-full rounded-r-full bg-[#387AC1] transition-all duration-300"
                   style={{ width: `${narrowedPct}%` }}
                 />
               </div>
-              <div className="flex items-center justify-between gap-3 px-5 py-3">
+              <div className="flex items-center justify-between gap-3 px-6 py-4 sm:py-5">
                 <div className="min-w-0">
-                  <div className="break-words font-[family-name:var(--font-display)] text-[24px] font-bold uppercase leading-tight tracking-tight text-[#172D24] sm:text-[30px]">
+                  <div className="break-words font-[family-name:var(--font-display)] text-[26px] font-bold uppercase leading-tight tracking-tight text-[#172D24] sm:text-[34px]">
                     {gameState.lower}
                   </div>
                 </div>
                 <div className="shrink-0 text-right">
-                  <span className="inline-block rounded-md bg-[#EDF5FC] px-2.5 py-1 text-[11px] font-bold text-[#1D5694]">
+                  <span className="inline-block rounded-md bg-[#EDF5FC] px-3 py-1 text-xs font-bold text-[#1D5694]">
                     before
                   </span>
                 </div>
@@ -897,7 +897,7 @@ export function MiddleWordBoard({
                 <label htmlFor="guess-input" className="sr-only">
                   Enter a word between {gameState.lower} and {gameState.upper}
                 </label>
-                <div className="relative flex items-center rounded-2xl border-2 border-[#267653] bg-white p-1 shadow-sm focus-within:ring-4 focus-within:ring-[#267653]/15">
+                <div className="relative flex items-center rounded-2xl border-2 border-[#267653] bg-white p-1.5 shadow-sm focus-within:ring-4 focus-within:ring-[#267653]/15">
                   <input
                     ref={inputRef}
                     id="guess-input"
@@ -915,12 +915,12 @@ export function MiddleWordBoard({
                     placeholder="Guess the middle word"
                     aria-invalid={Boolean(errorMessage)}
                     aria-describedby={errorMessage ? "guess-error" : undefined}
-                    className="min-h-12 w-full flex-1 bg-transparent px-4 text-lg font-semibold text-[#172D24] placeholder:font-normal placeholder:text-[#6B8278] focus:outline-none"
+                    className="min-h-14 w-full flex-1 bg-transparent px-4 text-lg font-semibold text-[#172D24] placeholder:font-normal placeholder:text-[#6B8278] focus:outline-none sm:text-xl"
                   />
                   <button
                     type="submit"
                     aria-label="Submit guess"
-                    className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#267653] px-4 text-sm font-bold text-white transition hover:bg-[#1D5D41] active:scale-[0.98]"
+                    className="inline-flex h-12 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#267653] px-5 text-[15px] font-bold text-white transition hover:bg-[#1D5D41] active:scale-[0.98]"
                   >
                     <span>Guess</span>
                     <IconArrowRight className="h-4 w-4" />
@@ -986,20 +986,20 @@ export function MiddleWordBoard({
 
             {/* Later Boundary Card */}
             <div className="overflow-hidden rounded-2xl border border-[#D5E1DA] bg-white shadow-xs">
-              <div className="h-1 w-full bg-[#E9F0EC]">
+              <div className="h-1.5 w-full bg-[#E9F0EC]">
                 <div
                   className="h-full rounded-r-full bg-[#267653] transition-all duration-300"
                   style={{ width: `${narrowedPct}%` }}
                 />
               </div>
-              <div className="flex items-center justify-between gap-3 px-5 py-3">
+              <div className="flex items-center justify-between gap-3 px-6 py-4 sm:py-5">
                 <div className="min-w-0">
-                  <div className="break-words font-[family-name:var(--font-display)] text-[24px] font-bold uppercase leading-tight tracking-tight text-[#172D24] sm:text-[30px]">
+                  <div className="break-words font-[family-name:var(--font-display)] text-[26px] font-bold uppercase leading-tight tracking-tight text-[#172D24] sm:text-[34px]">
                     {gameState.upper}
                   </div>
                 </div>
                 <div className="shrink-0 text-right">
-                  <span className="inline-block rounded-md bg-[#FEF5E7] px-2.5 py-1 text-[11px] font-bold text-[#7A4B08]">
+                  <span className="inline-block rounded-md bg-[#FEF5E7] px-3 py-1 text-xs font-bold text-[#7A4B08]">
                     after
                   </span>
                 </div>
@@ -1009,7 +1009,7 @@ export function MiddleWordBoard({
 
           {/* Result Actions Panel (when finished) */}
           {finished ? (
-            <div className="mx-auto mt-5 max-w-[540px] rounded-2xl border border-[#D5E1DA] bg-white p-5">
+            <div className="mx-auto mt-6 max-w-[620px] rounded-2xl border border-[#D5E1DA] bg-white p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h2 className="font-[family-name:var(--font-display)] text-xl font-bold text-[#172D24]">
@@ -1103,7 +1103,7 @@ export function MiddleWordBoard({
           ) : null}
 
           {/* Canvas Bottom Interior Corners: Give up & Challenge a friend */}
-          <div className="mx-auto mt-3.5 flex max-w-[540px] flex-wrap items-center justify-between gap-3 text-xs font-semibold">
+          <div className="mx-auto mt-5 flex max-w-[620px] flex-wrap items-center justify-between gap-3 text-xs font-semibold">
             {!finished ? (
               !confirmGiveUp ? (
                 <button
@@ -1146,7 +1146,7 @@ export function MiddleWordBoard({
 
           {/* Guess History (Newest First) */}
           {gameState.guesses.length > 0 ? (
-            <div className="mx-auto mt-4 max-w-[540px] border-t border-[#D5E1DA] pt-3.5">
+            <div className="mx-auto mt-5 max-w-[620px] border-t border-[#D5E1DA] pt-4">
               <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-[#4A6359]">
                 <span>Guess History ({gameState.guesses.length})</span>
                 <span>Dictionary Distance</span>
@@ -1205,7 +1205,7 @@ export function MiddleWordBoard({
         </section>
 
         {/* Bottom Utility Bar: Like · Share · Fullscreen */}
-        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 px-1">
+        <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 px-1">
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
