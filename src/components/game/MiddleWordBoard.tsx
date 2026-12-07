@@ -53,6 +53,7 @@ import {
 import { trackEvent } from "@/lib/analytics";
 import { useStats } from "./StatsContext";
 import { ConfettiBurst } from "./ConfettiBurst";
+import { ShareModal } from "./ShareModal";
 import {
   IconAlert,
   IconArrowDown,
@@ -110,7 +111,7 @@ export function MiddleWordBoard({
   const [countdownMs, setCountdownMs] = useState<number>(0);
 
   const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "shared" | "fallback">("idle");
-  const [barShareNotice, setBarShareNotice] = useState<string | null>(null);
+  const [shareModalOpen, setShareModalOpen] = useState(false);
   const [imageSaved, setImageSaved] = useState(false);
   const [showConfetti, setShowConfetti] = useState(false);
 
@@ -505,18 +506,9 @@ export function MiddleWordBoard({
     }
   };
 
-  const handleBarShare = async () => {
-    if (gameState && puzzle && isGameFinished(gameState)) {
-      await handleShareResult();
-      setBarShareNotice("Result copied");
-      window.setTimeout(() => setBarShareNotice(null), 2500);
-      return;
-    }
-    const shareUrl =
-      typeof window !== "undefined" ? window.location.href : "https://middlewordgame.win/";
-    const ok = await copyToClipboard(shareUrl);
-    setBarShareNotice(ok ? "Link copied" : "Copy the URL from your address bar");
-    window.setTimeout(() => setBarShareNotice(null), 2500);
+  const handleBarShare = () => {
+    trackEvent("share_click", { mode: puzzle?.mode ?? mode, source: "stage_bar" });
+    setShareModalOpen(true);
   };
 
   const handleToggleLike = async () => {
@@ -1045,20 +1037,14 @@ export function MiddleWordBoard({
               <div className="mt-4 flex flex-col gap-2 sm:flex-row">
                 <button
                   type="button"
-                  onClick={handleShareResult}
+                  onClick={() => {
+                    trackEvent("share_click", { mode: puzzle.mode, source: "result_panel" });
+                    setShareModalOpen(true);
+                  }}
                   className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-[#267653] px-4 text-sm font-bold text-white transition hover:bg-[#1D5D41]"
                 >
-                  {copyStatus === "copied" || copyStatus === "shared" ? (
-                    <>
-                      <IconCheck className="h-4 w-4" />
-                      <span>{copyStatus === "shared" ? "Shared!" : "Copied Result!"}</span>
-                    </>
-                  ) : (
-                    <>
-                      <IconShare className="h-4 w-4" />
-                      <span>Share Result</span>
-                    </>
-                  )}
+                  <IconShare className="h-4 w-4" />
+                  <span>Share Result</span>
                 </button>
 
                 <button
@@ -1258,15 +1244,18 @@ export function MiddleWordBoard({
                 <span>{isFullscreen ? "Exit Fullscreen" : "Fullscreen"}</span>
               </button>
             ) : null}
-
-            {barShareNotice ? (
-              <span className="text-xs font-semibold text-[#267653]">{barShareNotice}</span>
-            ) : null}
           </div>
 
           <span className="text-xs text-[#4A6359]">Resets 00:00 UTC</span>
         </div>
       </div>
+
+      <ShareModal
+        open={shareModalOpen}
+        onClose={() => setShareModalOpen(false)}
+        gameState={gameState}
+        puzzle={puzzle}
+      />
     </div>
   );
 }
