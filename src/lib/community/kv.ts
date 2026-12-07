@@ -29,3 +29,19 @@ export async function getCommunityKv(): Promise<{ kv: MinimalKVNamespace; persis
   }
   return { kv: fallbackMemoryKv, persistent: false };
 }
+
+export async function getCommentsAdminKey(): Promise<string | null> {
+  try {
+    const ctx = await getCloudflareContext({ async: true });
+    const env = ctx?.env as Record<string, unknown> | undefined;
+    if (typeof env?.COMMENTS_ADMIN_KEY === "string" && env.COMMENTS_ADMIN_KEY.length > 0) {
+      return env.COMMENTS_ADMIN_KEY;
+    }
+  } catch {
+    // Fall back to process.env
+  }
+  if (typeof process.env.COMMENTS_ADMIN_KEY === "string" && process.env.COMMENTS_ADMIN_KEY.length > 0) {
+    return process.env.COMMENTS_ADMIN_KEY;
+  }
+  return null;
+}
