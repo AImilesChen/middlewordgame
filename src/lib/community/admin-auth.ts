@@ -4,7 +4,7 @@ import { safeEqual } from "@/lib/community/moderation";
 export const ADMIN_ALLOWED_EMAIL = "veryhappygou@gmail.com";
 export const ADMIN_FROM_EMAIL = "hello@middlewordgame.win";
 export const ADMIN_SESSION_COOKIE = "mw_admin_session";
-export const ADMIN_SESSION_TTL_SECONDS = 60 * 60 * 24 * 14; // 14 days
+export const ADMIN_SESSION_TTL_SECONDS = 60 * 60 * 24 * 90; // 90 days
 export const ADMIN_OTP_TTL_SECONDS = 60 * 10; // 10 minutes
 export const ADMIN_OTP_RATE_LIMIT_SECONDS = 60; // Cloudflare KV minimum expirationTtl is 60s
 

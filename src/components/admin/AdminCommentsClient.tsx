@@ -337,7 +337,7 @@ export function AdminCommentsClient() {
           <p className="mt-2 text-sm text-[#4A6359]">
             {showKeyLogin
               ? "Sign in with your backup admin key."
-              : "Enter your admin email to receive a one-time 6-digit login code. Sessions stay signed in for 14 days."}
+              : "Enter your admin email to receive a one-time 6-digit login code. Sessions stay signed in for 90 days."}
           </p>
 
           {showKeyLogin ? (

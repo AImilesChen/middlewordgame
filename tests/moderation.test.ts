@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  ADMIN_SESSION_TTL_SECONDS,
   buildOtpEmailRaw,
   buildSessionCookieHeader,
   generateOtpCode,
@@ -120,9 +121,11 @@ describe("admin email OTP auth helpers", () => {
     expect(raw).toContain(code);
   });
 
-  it("parses cookies and builds HttpOnly Secure session headers", () => {
-    const header = buildSessionCookieHeader("abc123", 1209600, true);
+  it("parses cookies and builds HttpOnly Secure session headers with 90-day TTL", () => {
+    expect(ADMIN_SESSION_TTL_SECONDS).toBe(60 * 60 * 24 * 90);
+    const header = buildSessionCookieHeader("abc123", ADMIN_SESSION_TTL_SECONDS, true);
     expect(header).toContain("mw_admin_session=abc123");
+    expect(header).toContain("Max-Age=7776000");
     expect(header).toContain("HttpOnly");
     expect(header).toContain("Secure");
     expect(header).toContain("SameSite=Lax");
