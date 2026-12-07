@@ -8,6 +8,12 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       {
+        source: "/:path*",
+        has: [{ type: "host", value: "www.middlewordgame.win" }],
+        destination: "https://middlewordgame.win/:path*",
+        statusCode: 301,
+      },
+      {
         source: "/daily",
         destination: "/",
         statusCode: 301,

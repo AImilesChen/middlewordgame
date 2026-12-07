@@ -16,5 +16,15 @@
   ],
   "observability": {
     "enabled": true
-  }
+  },
+  "routes": [
+    {
+      "pattern": "middlewordgame.win",
+      "custom_domain": true
+    },
+    {
+      "pattern": "www.middlewordgame.win",
+      "custom_domain": true
+    }
+  ]
 }
