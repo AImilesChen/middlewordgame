@@ -33,6 +33,17 @@ export const metadata: Metadata = {
   description:
     "Play Middle Word Game online for free. Guess the hidden word between two words in alphabetical order. Enjoy daily puzzles, unlimited games and fun word challenges.",
   applicationName: "Middle Word Game",
+  manifest: "/site.webmanifest",
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "48x48" },
+      { url: "/icon-48.png", sizes: "48x48", type: "image/png" },
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icon.svg", type: "image/svg+xml" },
+    ],
+    shortcut: ["/favicon.ico"],
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
   alternates: {
     canonical: "/",
   },
