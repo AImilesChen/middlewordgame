@@ -45,6 +45,20 @@ export function isAssistedGame(state: GameState): boolean {
   return state.hintsUsed > 0;
 }
 
+export function giveUpGame(
+  state: GameState,
+  nowMs: number = Date.now()
+): GameState {
+  if (isGameFinished(state)) return state;
+  return {
+    ...state,
+    status: "lost",
+    lostReason: "guesses",
+    startedAt: state.startedAt ?? nowMs,
+    finishedAt: nowMs,
+  };
+}
+
 export function startTimedGame(
   state: GameState,
   durationSeconds: number,

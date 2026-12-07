@@ -27,6 +27,7 @@ import {
   getElapsedMs,
   getNextHint,
   getRemainingGuesses,
+  giveUpGame,
   isAssistedGame,
   isGameFinished,
   submitGuess,
@@ -43,6 +44,7 @@ import {
 } from "@/lib/storage";
 import {
   buildShareText,
+  copyToClipboard,
   downloadShareCardPng,
   formatCountdown,
   formatDuration,
@@ -54,12 +56,15 @@ import { ConfettiBurst } from "./ConfettiBurst";
 import {
   IconAlert,
   IconArrowDown,
+  IconArrowRight,
   IconArrowUp,
   IconBulb,
   IconChart,
   IconCheck,
   IconClock,
   IconDownload,
+  IconHeart,
+  IconMaximize,
   IconRefresh,
   IconShare,
 } from "./Icons";
@@ -72,6 +77,8 @@ interface MiddleWordBoardProps {
 }
 
 type LoadStatus = "loading" | "ready" | "error";
+
+const LIKED_STORAGE_KEY = "mw:v1:liked";
 
 export function MiddleWordBoard({
   mode,
@@ -103,11 +110,51 @@ export function MiddleWordBoard({
   const [countdownMs, setCountdownMs] = useState<number>(0);
 
   const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "shared" | "fallback">("idle");
+  const [barShareNotice, setBarShareNotice] = useState<string | null>(null);
   const [imageSaved, setImageSaved] = useState(false);
   const [showConfetti, setShowConfetti] = useState(false);
 
+  const [confirmGiveUp, setConfirmGiveUp] = useState(false);
+  const [likesCount, setLikesCount] = useState<number | null>(null);
+  const [hasLiked, setHasLiked] = useState(false);
+  const [likeBusy, setLikeBusy] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [fullscreenSupported, setFullscreenSupported] = useState(false);
+
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
   const submitLockRef = useRef(false);
+
+  // Fetch live Likes count & fullscreen capability
+  useEffect(() => {
+    setFullscreenSupported(typeof document !== "undefined" && Boolean(document.fullscreenEnabled));
+
+    const storage = getBrowserStorage();
+    if (storage?.getItem(LIKED_STORAGE_KEY) === "1") {
+      setHasLiked(true);
+    }
+
+    let active = true;
+    fetch("/api/likes", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { count?: number } | null) => {
+        if (active && typeof data?.count === "number") {
+          setLikesCount(data.count);
+        }
+      })
+      .catch(() => {
+        // Silent fallback if offline
+      });
+
+    const onFsChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+    };
+    document.addEventListener("fullscreenchange", onFsChange);
+    return () => {
+      active = false;
+      document.removeEventListener("fullscreenchange", onFsChange);
+    };
+  }, []);
 
   const persistState = useCallback(
     (nextPuzzle: Puzzle, nextState: GameState) => {
@@ -161,6 +208,7 @@ export function MiddleWordBoard({
       setImageSaved(false);
       setShowConfetti(false);
       setCorruptNotice(false);
+      setConfirmGiveUp(false);
 
       if (storage) {
         safeWriteJson(storage, STORAGE_KEYS.recentUnlimitedTargets, updatedRecent);
@@ -211,6 +259,7 @@ export function MiddleWordBoard({
       setImageSaved(false);
       setShowConfetti(false);
       setNewDayAvailableUtc(null);
+      setConfirmGiveUp(false);
     },
     []
   );
@@ -277,11 +326,9 @@ export function MiddleWordBoard({
 
   useEffect(() => {
     void initializeGame();
-    // Only re-initialize when switching mode, lockedDifficulty, or archiveDateUtc
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, lockedDifficulty, archiveDateUtc]);
 
-  // Live timer + UTC midnight countdown & rollover detection
   useEffect(() => {
     const tick = () => {
       const now = new Date();
@@ -348,6 +395,7 @@ export function MiddleWordBoard({
       setGameState(result.state);
       setInputValue("");
       setErrorMessage(null);
+      setConfirmGiveUp(false);
       persistState(puzzle, result.state);
 
       if (result.entry) {
@@ -409,6 +457,18 @@ export function MiddleWordBoard({
     inputRef.current?.focus();
   };
 
+  const handleConfirmGiveUp = () => {
+    if (!puzzle || !gameState || isGameFinished(gameState)) return;
+    const nextState = giveUpGame(gameState, Date.now());
+    setGameState(nextState);
+    setConfirmGiveUp(false);
+    setErrorMessage(null);
+    persistState(puzzle, nextState);
+    recordGameFinished(nextState, puzzle);
+    onGameFinished?.();
+    setLiveAnnouncement(`Game ended. The hidden word was ${puzzle.target}.`);
+  };
+
   const handleSelectDifficulty = (nextDiff: Difficulty) => {
     if (mode !== "unlimited" || !assets) return;
     if (nextDiff === difficulty && gameState && !isGameFinished(gameState)) return;
@@ -427,7 +487,7 @@ export function MiddleWordBoard({
     startFreshUnlimited(assets, targetDiff);
   };
 
-  const handleShare = async () => {
+  const handleShareResult = async () => {
     if (!gameState || !puzzle) return;
     const text = buildShareText(gameState, puzzle);
     trackEvent("share_click", { mode: puzzle.mode, difficulty: puzzle.difficulty });
@@ -445,6 +505,68 @@ export function MiddleWordBoard({
     }
   };
 
+  const handleBarShare = async () => {
+    if (gameState && puzzle && isGameFinished(gameState)) {
+      await handleShareResult();
+      setBarShareNotice("Result copied");
+      window.setTimeout(() => setBarShareNotice(null), 2500);
+      return;
+    }
+    const shareUrl =
+      typeof window !== "undefined" ? window.location.href : "https://middlewordgame.win/";
+    const ok = await copyToClipboard(shareUrl);
+    setBarShareNotice(ok ? "Link copied" : "Copy the URL from your address bar");
+    window.setTimeout(() => setBarShareNotice(null), 2500);
+  };
+
+  const handleToggleLike = async () => {
+    if (likeBusy) return;
+    const nextLiked = !hasLiked;
+    setLikeBusy(true);
+    setHasLiked(nextLiked);
+    setLikesCount((prev) => {
+      const base = prev ?? 0;
+      return nextLiked ? base + 1 : Math.max(0, base - 1);
+    });
+
+    const storage = getBrowserStorage();
+    if (storage) {
+      if (nextLiked) storage.setItem(LIKED_STORAGE_KEY, "1");
+      else storage.removeItem(LIKED_STORAGE_KEY);
+    }
+
+    try {
+      const res = await fetch("/api/likes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: nextLiked ? "like" : "unlike" }),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as { count?: number };
+        if (typeof data.count === "number") {
+          setLikesCount(data.count);
+        }
+      }
+    } catch {
+      // Keep optimistic state locally
+    } finally {
+      setLikeBusy(false);
+    }
+  };
+
+  const handleToggleFullscreen = async () => {
+    if (!stageRef.current || !document.fullscreenEnabled) return;
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      } else {
+        await stageRef.current.requestFullscreen();
+      }
+    } catch {
+      // Ignore fullscreen denial
+    }
+  };
+
   const handleSaveCard = () => {
     if (!gameState || !puzzle) return;
     const ok = downloadShareCardPng(gameState, puzzle);
@@ -458,28 +580,25 @@ export function MiddleWordBoard({
   // Loading state
   if (loadStatus === "loading") {
     return (
-      <div className="mx-auto w-full max-w-[580px] rounded-2xl border border-[#D5E1DA] bg-[#F3F6F4] p-5 sm:p-6">
-        <div className="flex items-center justify-between gap-2">
-          <div className="h-6 w-32 animate-pulse rounded-lg bg-[#E5EDE8]" />
-          <div className="h-6 w-24 animate-pulse rounded-lg bg-[#E5EDE8]" />
+      <div className="mx-auto w-full max-w-[920px] rounded-3xl border border-[#D5E1DA] bg-white p-4 shadow-xs sm:p-6">
+        <div className="rounded-2xl bg-[#F3F6F4] p-6 sm:p-10">
+          <div className="mx-auto max-w-[540px] space-y-4">
+            <div className="h-20 animate-pulse rounded-2xl bg-white" />
+            <div className="h-16 animate-pulse rounded-2xl bg-white" />
+            <div className="h-20 animate-pulse rounded-2xl bg-white" />
+          </div>
+          <p className="mt-5 text-center text-sm text-[#4A6359]">Loading English dictionary…</p>
         </div>
-        <div className="mt-5 space-y-3">
-          <div className="h-18 animate-pulse rounded-xl bg-white" />
-          <div className="h-20 animate-pulse rounded-xl bg-[#E5EDE8]" />
-          <div className="h-18 animate-pulse rounded-xl bg-white" />
-        </div>
-        <div className="mt-5 h-12 animate-pulse rounded-xl bg-white" />
-        <p className="mt-3 text-center text-xs text-[#4A6359]">Loading English dictionary…</p>
       </div>
     );
   }
 
-  // Error state (never generates a broken puzzle)
+  // Error state
   if (loadStatus === "error" || !assets || !puzzle || !gameState) {
     return (
       <div
         role="alert"
-        className="mx-auto w-full max-w-[580px] rounded-2xl border border-[#F5C2C0] bg-[#FEF3F2] p-6 text-center"
+        className="mx-auto w-full max-w-[680px] rounded-2xl border border-[#F5C2C0] bg-[#FEF3F2] p-6 text-center"
       >
         <IconAlert className="mx-auto h-8 w-8 text-[#B42318]" />
         <h2 className="mt-3 font-[family-name:var(--font-display)] text-lg font-bold text-[#7A271A]">
@@ -505,6 +624,10 @@ export function MiddleWordBoard({
   const remainingCandidates = finished
     ? 0
     : assets.dict.countBetween(gameState.lower, gameState.upper);
+  const initialCandidates = Math.max(1, assets.dict.countBetween(puzzle.lower, puzzle.upper));
+  const narrowedPct = finished
+    ? 100
+    : Math.min(96, Math.max(12, Math.round((1 - remainingCandidates / initialCandidates) * 100) + 18));
   const elapsedMs = getElapsedMs(gameState, nowMs);
   const hintsLeft = Math.max(0, puzzle.maxHints - gameState.hintsUsed);
   const canUseHint = !finished && getNextHint(gameState, puzzle) !== null;
@@ -513,528 +636,655 @@ export function MiddleWordBoard({
     mode === "daily" ? stats.daily : mode === "archive" ? stats.archive : stats.unlimited;
 
   return (
-    <div className="mx-auto w-full max-w-[580px]">
-      {/* Mode Switch Bar */}
-      {mode !== "archive" ? (
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <div
-            className="inline-flex rounded-xl border border-[#D5E1DA] bg-[#F3F6F4] p-1"
-            role="navigation"
-            aria-label="Game mode switch"
-          >
-            <Link
-              href="/"
-              onClick={() => trackEvent("mode_switch", { to: "daily" })}
-              className={`inline-flex min-h-10 items-center rounded-lg px-4 text-sm font-semibold transition ${
-                mode === "daily"
-                  ? "bg-[#267653] text-white shadow-xs"
-                  : "text-[#4A6359] hover:text-[#172D24]"
-              }`}
+    <div
+      ref={stageRef}
+      className={`mx-auto w-full ${
+        isFullscreen ? "flex min-h-screen flex-col justify-center bg-white p-4 sm:p-8" : "max-w-[920px]"
+      }`}
+    >
+      {/* Outer Editorial Stage Frame */}
+      <div className="rounded-3xl border border-[#D5E1DA] bg-white p-3.5 shadow-sm sm:p-5">
+        {/* Stage Header Strip */}
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1">
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#267653]">
+            <span aria-hidden="true">✦</span>
+            <span>
+              {mode === "daily"
+                ? `The Daily Word Hunt · #${String(puzzle.puzzleNumber ?? 1).padStart(3, "0")}`
+                : mode === "archive"
+                  ? `Archive Puzzle · #${String(puzzle.puzzleNumber ?? 1).padStart(3, "0")}`
+                  : `Unlimited Word Hunt · ${DIFFICULTY_CONFIGS[puzzle.difficulty].label}`}
+            </span>
+          </div>
+          <div className="flex items-center gap-3 text-xs font-semibold text-[#4A6359]">
+            <span className="inline-flex items-center gap-1 tabular-nums">
+              <IconClock className="h-3.5 w-3.5" />
+              {formatDuration(elapsedMs)}
+            </span>
+            <span>
+              {mode === "daily" || mode === "archive"
+                ? `${puzzle.date} UTC`
+                : `${DIFFICULTY_CONFIGS[puzzle.difficulty].minCandidates}–${DIFFICULTY_CONFIGS[puzzle.difficulty].maxCandidates} words`}
+            </span>
+          </div>
+        </div>
+
+        {/* Notices */}
+        {!storageAvailable && !storageWarningDismissed ? (
+          <div className="mb-3 flex items-start justify-between gap-3 rounded-xl border border-[#E5A447] bg-[#FEF5E7] px-3.5 py-2.5 text-xs text-[#7A4B08]">
+            <span>
+              Browser storage is disabled. You can keep playing normally, but progress and streaks
+              cannot be saved on this device.
+            </span>
+            <button
+              type="button"
+              onClick={() => setStorageWarningDismissed(true)}
+              className="shrink-0 font-bold underline"
             >
-              Daily Challenge
-            </Link>
-            <Link
-              href="/unlimited"
-              onClick={() => trackEvent("mode_switch", { to: "unlimited" })}
-              className={`inline-flex min-h-10 items-center rounded-lg px-4 text-sm font-semibold transition ${
-                mode === "unlimited"
-                  ? "bg-[#267653] text-white shadow-xs"
-                  : "text-[#4A6359] hover:text-[#172D24]"
-              }`}
+              Dismiss
+            </button>
+          </div>
+        ) : null}
+
+        {corruptNotice ? (
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E5A447] bg-[#FEF5E7] px-3.5 py-2.5 text-xs text-[#7A4B08]">
+            <span>Saved game data was damaged, so a clean board was restored.</span>
+            {mode === "daily" ? (
+              <button
+                type="button"
+                onClick={handleResetCorruptedDaily}
+                className="font-bold underline"
+              >
+                Reset saved entry
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+
+        {mode === "daily" && newDayAvailableUtc ? (
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#387AC1]/40 bg-[#EDF5FC] px-3.5 py-2.5 text-xs text-[#1D5694]">
+            <span>
+              A new Daily Challenge ({newDayAvailableUtc} UTC) is live!{" "}
+              {finished ? "" : "Finish your current board or switch now."}
+            </span>
+            <button
+              type="button"
+              onClick={() => loadDailyForDate(assets, newDayAvailableUtc)}
+              className="rounded-lg bg-[#387AC1] px-3 py-1.5 font-semibold text-white hover:bg-[#1D5694]"
             >
-              Unlimited
-            </Link>
+              Load Today&apos;s Puzzle
+            </button>
+          </div>
+        ) : null}
+
+        {/* Inner Calm Puzzle Canvas */}
+        <section
+          aria-label="Middle Word Game board"
+          className="relative overflow-hidden rounded-2xl bg-[#F3F6F4] px-4 py-6 sm:px-8 sm:py-8"
+        >
+          <ConfettiBurst active={showConfetti} />
+
+          {/* Screen-reader live region */}
+          <div className="sr-only" aria-live="polite" aria-atomic="true">
+            {liveAnnouncement}
           </div>
 
-          <button
-            type="button"
-            onClick={() => openStatsModal(mode)}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#D5E1DA] bg-white px-3 text-xs font-semibold text-[#172D24] transition hover:border-[#267653]"
-          >
-            <IconChart className="h-4 w-4 text-[#267653]" />
-            <span>
-              Streak: <strong>{activeStatsBucket.currentStreak}</strong>
-            </span>
-          </button>
-        </div>
-      ) : null}
-
-      {/* Unlimited Difficulty Selector (hidden on locked /easy and /hard pages) */}
-      {mode === "unlimited" && !lockedDifficulty ? (
-        <div className="mb-3 rounded-xl border border-[#D5E1DA] bg-white p-2.5">
-          <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Select difficulty">
-            {(["easy", "classic", "hard"] as const).map((diff) => {
-              const cfg = DIFFICULTY_CONFIGS[diff];
-              const isActive = difficulty === diff;
-              return (
-                <button
-                  key={diff}
-                  type="button"
-                  onClick={() => handleSelectDifficulty(diff)}
-                  aria-pressed={isActive}
-                  className={`min-h-11 rounded-lg px-2 py-1.5 text-center transition ${
-                    isActive
-                      ? "bg-[#172D24] text-white"
-                      : "bg-[#F3F6F4] text-[#172D24] hover:bg-[#E5EDE8]"
+          {/* Top Centered Controls Strip (Mode / Difficulty + Guesses Left + Streak + Hint) */}
+          <div className="mx-auto flex max-w-[560px] flex-wrap items-center justify-center gap-2">
+            {mode !== "archive" ? (
+              <div
+                className="inline-flex rounded-xl border border-[#D5E1DA] bg-[#E9F0EC] p-1"
+                role="navigation"
+                aria-label="Game mode switch"
+              >
+                <Link
+                  href="/"
+                  onClick={() => trackEvent("mode_switch", { to: "daily" })}
+                  className={`inline-flex min-h-9 items-center rounded-lg px-3.5 text-xs font-bold transition sm:text-sm ${
+                    mode === "daily"
+                      ? "bg-white text-[#172D24] shadow-xs"
+                      : "text-[#4A6359] hover:text-[#172D24]"
                   }`}
                 >
-                  <div className="text-sm font-bold">{cfg.label}</div>
-                  <div
-                    className={`text-[11px] ${
-                      isActive ? "text-white/80" : "text-[#4A6359]"
-                    }`}
-                  >
-                    {cfg.minCandidates}–{cfg.maxCandidates} words
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      ) : null}
+                  Daily
+                </Link>
+                <Link
+                  href="/unlimited"
+                  onClick={() => trackEvent("mode_switch", { to: "unlimited" })}
+                  className={`inline-flex min-h-9 items-center rounded-lg px-3.5 text-xs font-bold transition sm:text-sm ${
+                    mode === "unlimited"
+                      ? "bg-white text-[#172D24] shadow-xs"
+                      : "text-[#4A6359] hover:text-[#172D24]"
+                  }`}
+                >
+                  Unlimited
+                </Link>
+              </div>
+            ) : null}
 
-      {/* Abandon Confirmation Banner when switching difficulty mid-game */}
-      {pendingDifficulty ? (
-        <div
-          role="alertdialog"
-          aria-labelledby="abandon-title"
-          className="mb-3 rounded-xl border border-[#E5A447] bg-[#FEF5E7] p-4"
-        >
-          <p id="abandon-title" className="text-sm font-semibold text-[#7A4B08]">
-            Switch to {DIFFICULTY_CONFIGS[pendingDifficulty].label} and abandon your current game?
-          </p>
-          <div className="mt-3 flex gap-2">
-            <button
-              type="button"
-              onClick={handleConfirmDifficultyChange}
-              className="min-h-11 flex-1 rounded-xl bg-[#267653] px-3 text-sm font-semibold text-white hover:bg-[#1D5D41]"
-            >
-              Switch Difficulty
-            </button>
-            <button
-              type="button"
-              onClick={() => setPendingDifficulty(null)}
-              className="min-h-11 flex-1 rounded-xl border border-[#D5E1DA] bg-white px-3 text-sm font-semibold text-[#172D24]"
-            >
-              Keep Playing
-            </button>
-          </div>
-        </div>
-      ) : null}
+            {/* Unlimited Difficulty Segmented Switch */}
+            {mode === "unlimited" && !lockedDifficulty ? (
+              <div
+                className="inline-flex rounded-xl border border-[#D5E1DA] bg-[#E9F0EC] p-1"
+                role="group"
+                aria-label="Select difficulty"
+              >
+                {(["easy", "classic", "hard"] as const).map((diff) => {
+                  const cfg = DIFFICULTY_CONFIGS[diff];
+                  const isActive = difficulty === diff;
+                  return (
+                    <button
+                      key={diff}
+                      type="button"
+                      onClick={() => handleSelectDifficulty(diff)}
+                      aria-pressed={isActive}
+                      className={`min-h-9 rounded-lg px-3 text-xs font-bold transition sm:text-sm ${
+                        isActive
+                          ? "bg-[#172D24] text-white shadow-xs"
+                          : "text-[#4A6359] hover:text-[#172D24]"
+                      }`}
+                    >
+                      {cfg.label}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : null}
 
-      {/* Storage Unavailable or Corrupt Data Notices */}
-      {!storageAvailable && !storageWarningDismissed ? (
-        <div className="mb-3 flex items-start justify-between gap-3 rounded-xl border border-[#E5A447] bg-[#FEF5E7] px-3.5 py-2.5 text-xs text-[#7A4B08]">
-          <span>
-            Browser storage is disabled. You can keep playing normally, but progress and streaks
-            cannot be saved on this device.
-          </span>
-          <button
-            type="button"
-            onClick={() => setStorageWarningDismissed(true)}
-            className="shrink-0 font-bold underline"
-          >
-            Dismiss
-          </button>
-        </div>
-      ) : null}
-
-      {corruptNotice ? (
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E5A447] bg-[#FEF5E7] px-3.5 py-2.5 text-xs text-[#7A4B08]">
-          <span>Saved game data was damaged, so a clean board was restored.</span>
-          {mode === "daily" ? (
-            <button
-              type="button"
-              onClick={handleResetCorruptedDaily}
-              className="font-bold underline"
-            >
-              Reset saved entry
-            </button>
-          ) : null}
-        </div>
-      ) : null}
-
-      {/* UTC Midnight New Daily Banner */}
-      {mode === "daily" && newDayAvailableUtc ? (
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#387AC1]/40 bg-[#EDF5FC] px-3.5 py-2.5 text-xs text-[#1D5694]">
-          <span>
-            A new Daily Challenge ({newDayAvailableUtc} UTC) is live!{" "}
-            {finished ? "" : "Finish your current board or switch now."}
-          </span>
-          <button
-            type="button"
-            onClick={() => loadDailyForDate(assets, newDayAvailableUtc)}
-            className="rounded-lg bg-[#387AC1] px-3 py-1.5 font-semibold text-white hover:bg-[#1D5694]"
-          >
-            Load Today&apos;s Puzzle
-          </button>
-        </div>
-      ) : null}
-
-      {/* Main Game Card */}
-      <section
-        aria-label="Middle Word Game board"
-        className="relative overflow-hidden rounded-2xl border border-[#D5E1DA] bg-[#F3F6F4] p-4 shadow-xs sm:p-6"
-      >
-        <ConfettiBurst active={showConfetti} />
-
-        {/* Screen-reader live region */}
-        <div className="sr-only" aria-live="polite" aria-atomic="true">
-          {liveAnnouncement}
-        </div>
-
-        {/* Status Header Row */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D5E1DA] pb-3">
-          <div className="flex flex-wrap items-center gap-2">
-            {mode === "daily" || mode === "archive" ? (
-              <>
-                <span className="rounded-lg bg-[#172D24] px-2.5 py-1 font-[family-name:var(--font-display)] text-xs font-bold tracking-wide text-white">
-                  {mode === "archive" ? "ARCHIVE" : "DAILY"} #{String(puzzle.puzzleNumber ?? 1).padStart(3, "0")}
-                </span>
-                <span className="text-xs font-medium text-[#4A6359]">{puzzle.date} UTC</span>
-              </>
-            ) : (
-              <span className="rounded-lg bg-[#172D24] px-2.5 py-1 font-[family-name:var(--font-display)] text-xs font-bold tracking-wide text-white">
-                UNLIMITED · {DIFFICULTY_CONFIGS[puzzle.difficulty].label.toUpperCase()}
-              </span>
-            )}
-          </div>
-
-          <div className="flex items-center gap-3 text-xs font-semibold text-[#172D24]">
-            <span className="inline-flex items-center gap-1 text-[#4A6359]">
-              <IconClock className="h-3.5 w-3.5" />
-              <span className="tabular-nums">{formatDuration(elapsedMs)}</span>
-            </span>
             <span
-              className={`rounded-lg px-2.5 py-1 tabular-nums ${
+              className={`inline-flex min-h-10 items-center rounded-xl px-3.5 text-xs font-bold tabular-nums sm:text-sm ${
                 remainingGuesses <= 2 && !finished
                   ? "bg-[#FEF5E7] text-[#7A4B08]"
-                  : "bg-white text-[#172D24]"
+                  : "bg-[#E9F0EC] text-[#172D24]"
               }`}
             >
-              Guesses left: <strong>{remainingGuesses}</strong>/{puzzle.maxGuesses}
+              Guesses left: {remainingGuesses}/{puzzle.maxGuesses}
             </span>
           </div>
-        </div>
 
-        {/* Boundary Track (Distinct from guess history) */}
-        <div className="mt-4 space-y-2.5">
-          {/* Lower Boundary (alphabetically earlier) */}
-          <div className="rounded-xl border border-[#E5EDE8] bg-white/90 px-4 py-3 text-center">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-[#1D5694]">
-              Earlier Boundary (A →)
-            </div>
-            <div className="mt-0.5 break-words font-[family-name:var(--font-display)] text-[26px] font-bold leading-tight tracking-tight text-[#172D24] sm:text-[32px]">
-              {gameState.lower}
-            </div>
-          </div>
+          {/* Second Compact Row: Streak · Hint · New Word */}
+          <div className="mx-auto mt-2.5 flex max-w-[560px] flex-wrap items-center justify-center gap-2">
+            <button
+              type="button"
+              onClick={() => openStatsModal(mode)}
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-[#E8F5EE] px-3 text-xs font-bold text-[#267653] transition hover:bg-[#267653] hover:text-white"
+            >
+              <IconChart className="h-3.5 w-3.5" />
+              <span>
+                {activeStatsBucket.gamesWon} solved · {activeStatsBucket.currentStreak} streak
+              </span>
+            </button>
 
-          {/* Hidden Target Slot */}
-          <div
-            className={`rounded-xl border-2 px-4 py-3.5 text-center transition ${
-              gameState.status === "won"
-                ? "border-[#267653] bg-[#E8F5EE]"
-                : gameState.status === "lost"
-                  ? "border-[#B42318]/40 bg-[#FEF3F2]"
-                  : "border-dashed border-[#267653]/60 bg-white"
-            }`}
-          >
-            <div className="flex flex-wrap items-center justify-center gap-2 text-xs font-semibold">
-              {gameState.status === "won" ? (
-                <span className="inline-flex items-center gap-1 text-[#267653]">
-                  <IconCheck className="h-4 w-4" />
-                  <span>Hidden Word Found</span>
-                </span>
-              ) : gameState.status === "lost" ? (
-                <span className="text-[#B42318]">Hidden Word Revealed</span>
-              ) : (
-                <>
-                  <span className="text-[#267653]">Hidden Middle Word</span>
-                  <span className="rounded-full bg-[#F3F6F4] px-2.5 py-0.5 text-[11px] font-bold text-[#4A6359] tabular-nums">
-                    {remainingCandidates.toLocaleString()} {remainingCandidates === 1 ? "word" : "words"} between
-                  </span>
-                </>
-              )}
-            </div>
-
-            <div className="mt-1 break-words font-[family-name:var(--font-display)] text-[30px] font-bold leading-tight tracking-tight text-[#172D24] sm:text-[36px]">
-              {finished ? puzzle.target : "? ? ?"}
-            </div>
-
-            {/* Active Hints Display */}
-            {gameState.hints.length > 0 ? (
-              <div className="mt-2.5 flex flex-wrap items-center justify-center gap-1.5">
-                {gameState.hints.map((h) => (
-                  <span
-                    key={h.kind}
-                    className="inline-flex items-center gap-1 rounded-lg border border-[#E5A447] bg-[#FEF5E7] px-2.5 py-1 text-xs font-semibold text-[#7A4B08]"
-                  >
-                    <IconBulb className="h-3.5 w-3.5" />
-                    <span>{h.value}</span>
-                  </span>
-                ))}
-              </div>
-            ) : null}
-          </div>
-
-          {/* Upper Boundary (alphabetically later) — label consistently above word */}
-          <div className="rounded-xl border border-[#E5EDE8] bg-white/90 px-4 py-3 text-center">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-[#7A4B08]">
-              Later Boundary (→ Z)
-            </div>
-            <div className="mt-0.5 break-words font-[family-name:var(--font-display)] text-[26px] font-bold leading-tight tracking-tight text-[#172D24] sm:text-[32px]">
-              {gameState.upper}
-            </div>
-          </div>
-        </div>
-
-        {/* Input Form (while active) */}
-        {!finished ? (
-          <form onSubmit={handleSubmit} className="mt-4" noValidate>
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <label htmlFor="guess-input" className="sr-only">
-                Enter a word between {gameState.lower} and {gameState.upper}
-              </label>
-              <input
-                ref={inputRef}
-                id="guess-input"
-                type="text"
-                inputMode="text"
-                autoComplete="off"
-                autoCapitalize="none"
-                autoCorrect="off"
-                spellCheck={false}
-                value={inputValue}
-                onChange={(e) => {
-                  setInputValue(e.target.value);
-                  if (errorMessage) setErrorMessage(null);
-                }}
-                placeholder="Type a word between the boundaries…"
-                aria-invalid={Boolean(errorMessage)}
-                aria-describedby={errorMessage ? "guess-error" : undefined}
-                className="min-h-13 w-full flex-1 rounded-xl border-2 border-[#172D24] bg-white px-4 font-semibold text-[#172D24] shadow-xs placeholder:font-normal placeholder:text-[#6B8278] focus:border-[#267653]"
-              />
+            {!finished && puzzle.maxHints > 0 ? (
               <button
-                type="submit"
-                className="inline-flex min-h-13 shrink-0 items-center justify-center rounded-xl bg-[#267653] px-7 text-base font-bold text-white shadow-xs transition hover:bg-[#1D5D41] active:scale-[0.99] sm:w-auto"
+                type="button"
+                onClick={handleUseHint}
+                disabled={!canUseHint}
+                className={`inline-flex min-h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition ${
+                  canUseHint
+                    ? "border-[#E5A447] bg-[#FEF5E7] text-[#7A4B08] hover:bg-[#FDEBC8]"
+                    : "cursor-not-allowed border-[#D5E1DA] bg-white/60 text-[#7A8F86]"
+                }`}
               >
-                Guess
+                <IconBulb className="h-3.5 w-3.5" />
+                <span>{hintsLeft > 0 ? `Use Hint (${hintsLeft} left)` : "No hints left"}</span>
               </button>
-            </div>
-
-            {/* Validation Error Feedback */}
-            {errorMessage ? (
-              <p
-                id="guess-error"
-                role="alert"
-                className="mt-2 flex items-center gap-1.5 rounded-lg bg-[#FEF3F2] px-3 py-2 text-sm font-medium text-[#B42318]"
-              >
-                <IconAlert className="h-4 w-4 shrink-0" />
-                <span>{errorMessage}</span>
-              </p>
+            ) : !finished ? (
+              <span className="inline-flex min-h-9 items-center rounded-xl bg-white/80 px-3 text-xs font-semibold text-[#4A6359]">
+                Hard mode: No hints
+              </span>
             ) : null}
 
-            {/* Action / Hint Bar */}
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-              {puzzle.maxHints > 0 ? (
-                <button
-                  type="button"
-                  onClick={handleUseHint}
-                  disabled={!canUseHint}
-                  className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3.5 text-sm font-semibold transition ${
-                    canUseHint
-                      ? "border-[#E5A447] bg-[#FEF5E7] text-[#7A4B08] hover:bg-[#FDEBC8]"
-                      : "cursor-not-allowed border-[#D5E1DA] bg-white/60 text-[#7A8F86]"
-                  }`}
-                >
-                  <IconBulb className="h-4 w-4" />
-                  <span>
-                    {hintsLeft > 0 ? `Use Hint (${hintsLeft} left)` : "No hints left"}
-                  </span>
-                </button>
-              ) : (
-                <span className="inline-flex min-h-11 items-center rounded-xl border border-[#D5E1DA] bg-white/70 px-3 text-xs font-semibold text-[#4A6359]">
-                  Hard mode: Hints disabled
-                </span>
-              )}
+            {mode === "unlimited" ? (
+              <button
+                type="button"
+                onClick={() => startFreshUnlimited(assets, difficulty)}
+                aria-label="New puzzle"
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[#D5E1DA] bg-white px-3 text-xs font-bold text-[#172D24] transition hover:border-[#267653] hover:text-[#267653]"
+              >
+                <IconRefresh className="h-3.5 w-3.5" />
+                <span>New Word</span>
+              </button>
+            ) : null}
+          </div>
 
-              {mode === "unlimited" ? (
+          {/* Abandon Confirmation Banner when switching difficulty mid-game */}
+          {pendingDifficulty ? (
+            <div
+              role="alertdialog"
+              aria-labelledby="abandon-title"
+              className="mx-auto mt-4 max-w-[540px] rounded-xl border border-[#E5A447] bg-[#FEF5E7] p-4"
+            >
+              <p id="abandon-title" className="text-sm font-semibold text-[#7A4B08]">
+                Switch to {DIFFICULTY_CONFIGS[pendingDifficulty].label} and abandon your current
+                game?
+              </p>
+              <div className="mt-3 flex gap-2">
                 <button
                   type="button"
-                  onClick={() => startFreshUnlimited(assets, difficulty)}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#D5E1DA] bg-white px-3.5 text-sm font-semibold text-[#4A6359] transition hover:border-[#172D24] hover:text-[#172D24]"
+                  onClick={handleConfirmDifficultyChange}
+                  className="min-h-11 flex-1 rounded-xl bg-[#267653] px-3 text-sm font-semibold text-white hover:bg-[#1D5D41]"
                 >
-                  <IconRefresh className="h-4 w-4" />
-                  <span>Skip / New Word</span>
+                  Switch Difficulty
                 </button>
-              ) : (
-                <span className="text-xs text-[#4A6359]">
-                  Invalid guesses never cost a turn
-                </span>
-              )}
-            </div>
-          </form>
-        ) : (
-          /* Result Panel (Won / Lost) */
-          <div className="mt-4 rounded-xl border border-[#D5E1DA] bg-white p-4 sm:p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 className="font-[family-name:var(--font-display)] text-xl font-bold text-[#172D24]">
-                  {gameState.status === "won" ? "Well done!" : "Better luck next time"}
-                </h2>
-                <p className="mt-0.5 text-sm text-[#4A6359]">
-                  {gameState.status === "won"
-                    ? `Solved in ${gameState.guesses.length}/${puzzle.maxGuesses} guesses · ${formatDuration(elapsedMs)}`
-                    : `The hidden word was "${puzzle.target}".`}
-                  {isAssistedGame(gameState) ? " · Assisted" : ""}
-                </p>
+                <button
+                  type="button"
+                  onClick={() => setPendingDifficulty(null)}
+                  className="min-h-11 flex-1 rounded-xl border border-[#D5E1DA] bg-white px-3 text-sm font-semibold text-[#172D24]"
+                >
+                  Keep Playing
+                </button>
               </div>
-              {mode === "daily" ? (
-                <div className="rounded-lg bg-[#F3F6F4] px-3 py-1.5 text-right">
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-[#4A6359]">
-                    Next Daily (UTC)
+            </div>
+          ) : null}
+
+          {/* =====================================================
+              CENTERPUZZLE TRACK: EARLIER → [INPUT IN MIDDLE] → LATER
+             ===================================================== */}
+          <div className="mx-auto mt-7 max-w-[540px] space-y-3.5">
+            {/* Earlier Boundary Card */}
+            <div className="overflow-hidden rounded-2xl border border-[#D5E1DA] bg-white shadow-xs">
+              <div className="h-1.5 w-full bg-[#E9F0EC]">
+                <div
+                  className="h-full rounded-r-full bg-[#387AC1] transition-all duration-300"
+                  style={{ width: `${narrowedPct}%` }}
+                />
+              </div>
+              <div className="flex items-center justify-between gap-3 px-5 py-4">
+                <div className="min-w-0">
+                  <div className="break-words font-[family-name:var(--font-display)] text-[26px] font-bold uppercase leading-tight tracking-tight text-[#172D24] sm:text-[32px]">
+                    {gameState.lower}
                   </div>
-                  <div className="font-[family-name:var(--font-display)] text-sm font-bold tabular-nums text-[#172D24]">
-                    {formatCountdown(countdownMs)}
+                </div>
+                <div className="shrink-0 text-right">
+                  <span className="inline-block rounded-md bg-[#EDF5FC] px-2.5 py-1 text-[11px] font-bold text-[#1D5694]">
+                    alphabetically before
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* MIDDLE SLOT: Live Input while playing, or Revealed Answer when finished */}
+            {!finished ? (
+              <form onSubmit={handleSubmit} noValidate>
+                <label htmlFor="guess-input" className="sr-only">
+                  Enter a word between {gameState.lower} and {gameState.upper}
+                </label>
+                <div className="relative flex items-center rounded-2xl border-2 border-[#267653] bg-white p-1.5 shadow-sm focus-within:ring-4 focus-within:ring-[#267653]/15">
+                  <input
+                    ref={inputRef}
+                    id="guess-input"
+                    type="text"
+                    inputMode="text"
+                    autoComplete="off"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    value={inputValue}
+                    onChange={(e) => {
+                      setInputValue(e.target.value);
+                      if (errorMessage) setErrorMessage(null);
+                    }}
+                    placeholder="Guess the middle word"
+                    aria-invalid={Boolean(errorMessage)}
+                    aria-describedby={errorMessage ? "guess-error" : undefined}
+                    className="min-h-13 w-full flex-1 bg-transparent px-4 text-lg font-semibold text-[#172D24] placeholder:font-normal placeholder:text-[#6B8278] focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    aria-label="Submit guess"
+                    className="inline-flex h-12 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#267653] px-4 text-sm font-bold text-white transition hover:bg-[#1D5D41] active:scale-[0.98]"
+                  >
+                    <span>Guess</span>
+                    <IconArrowRight className="h-4 w-4" />
+                  </button>
+                </div>
+
+                {/* Live Candidate Count + Active Hints */}
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-[#4A6359]">
+                  <span className="font-semibold tabular-nums">
+                    {remainingCandidates.toLocaleString()}{" "}
+                    {remainingCandidates === 1 ? "word" : "words"} between boundaries
+                  </span>
+                  <span>Invalid guesses never cost a turn</span>
+                </div>
+
+                {gameState.hints.length > 0 ? (
+                  <div className="mt-2.5 flex flex-wrap items-center justify-center gap-1.5">
+                    {gameState.hints.map((h) => (
+                      <span
+                        key={h.kind}
+                        className="inline-flex items-center gap-1 rounded-lg border border-[#E5A447] bg-[#FEF5E7] px-3 py-1 text-xs font-bold text-[#7A4B08]"
+                      >
+                        <IconBulb className="h-3.5 w-3.5" />
+                        <span>{h.value}</span>
+                      </span>
+                    ))}
                   </div>
+                ) : null}
+
+                {errorMessage ? (
+                  <p
+                    id="guess-error"
+                    role="alert"
+                    className="mt-2.5 flex items-center gap-1.5 rounded-xl bg-[#FEF3F2] px-3.5 py-2.5 text-sm font-semibold text-[#B42318]"
+                  >
+                    <IconAlert className="h-4 w-4 shrink-0" />
+                    <span>{errorMessage}</span>
+                  </p>
+                ) : null}
+              </form>
+            ) : (
+              /* Revealed Answer Card right in the middle slot */
+              <div
+                className={`rounded-2xl border-2 px-5 py-4 text-center shadow-xs ${
+                  gameState.status === "won"
+                    ? "border-[#267653] bg-[#E8F5EE]"
+                    : "border-[#B42318]/40 bg-[#FEF3F2]"
+                }`}
+              >
+                <div className="text-xs font-bold uppercase tracking-wider">
+                  {gameState.status === "won" ? (
+                    <span className="inline-flex items-center gap-1 text-[#267653]">
+                      <IconCheck className="h-4 w-4" />
+                      <span>Hidden Word Found!</span>
+                    </span>
+                  ) : (
+                    <span className="text-[#B42318]">Hidden Word Revealed</span>
+                  )}
+                </div>
+                <div className="mt-1 break-words font-[family-name:var(--font-display)] text-[32px] font-bold uppercase tracking-tight text-[#172D24] sm:text-[38px]">
+                  {puzzle.target}
+                </div>
+              </div>
+            )}
+
+            {/* Later Boundary Card */}
+            <div className="overflow-hidden rounded-2xl border border-[#D5E1DA] bg-white shadow-xs">
+              <div className="h-1.5 w-full bg-[#E9F0EC]">
+                <div
+                  className="h-full rounded-r-full bg-[#267653] transition-all duration-300"
+                  style={{ width: `${narrowedPct}%` }}
+                />
+              </div>
+              <div className="flex items-center justify-between gap-3 px-5 py-4">
+                <div className="min-w-0">
+                  <div className="break-words font-[family-name:var(--font-display)] text-[26px] font-bold uppercase leading-tight tracking-tight text-[#172D24] sm:text-[32px]">
+                    {gameState.upper}
+                  </div>
+                </div>
+                <div className="shrink-0 text-right">
+                  <span className="inline-block rounded-md bg-[#FEF5E7] px-2.5 py-1 text-[11px] font-bold text-[#7A4B08]">
+                    alphabetically after
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Result Actions Panel (when finished) */}
+          {finished ? (
+            <div className="mx-auto mt-5 max-w-[540px] rounded-2xl border border-[#D5E1DA] bg-white p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="font-[family-name:var(--font-display)] text-xl font-bold text-[#172D24]">
+                    {gameState.status === "won" ? "Well done!" : "Better luck next time"}
+                  </h2>
+                  <p className="mt-0.5 text-sm text-[#4A6359]">
+                    {gameState.status === "won"
+                      ? `Solved in ${gameState.guesses.length}/${puzzle.maxGuesses} guesses · ${formatDuration(elapsedMs)}`
+                      : `The hidden word was "${puzzle.target}".`}
+                    {isAssistedGame(gameState) ? " · Assisted" : ""}
+                  </p>
+                </div>
+                {mode === "daily" ? (
+                  <div className="rounded-xl bg-[#F3F6F4] px-3 py-1.5 text-right">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-[#4A6359]">
+                      Next Daily (UTC)
+                    </div>
+                    <div className="font-[family-name:var(--font-display)] text-sm font-bold tabular-nums text-[#172D24]">
+                      {formatCountdown(countdownMs)}
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+
+              <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+                <button
+                  type="button"
+                  onClick={handleShareResult}
+                  className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-[#267653] px-4 text-sm font-bold text-white transition hover:bg-[#1D5D41]"
+                >
+                  {copyStatus === "copied" || copyStatus === "shared" ? (
+                    <>
+                      <IconCheck className="h-4 w-4" />
+                      <span>{copyStatus === "shared" ? "Shared!" : "Copied Result!"}</span>
+                    </>
+                  ) : (
+                    <>
+                      <IconShare className="h-4 w-4" />
+                      <span>Share Result</span>
+                    </>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleSaveCard}
+                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[#D5E1DA] bg-[#F3F6F4] px-4 text-sm font-bold text-[#172D24] transition hover:border-[#267653]"
+                >
+                  {imageSaved ? (
+                    <>
+                      <IconCheck className="h-4 w-4 text-[#267653]" />
+                      <span>Saved PNG</span>
+                    </>
+                  ) : (
+                    <>
+                      <IconDownload className="h-4 w-4" />
+                      <span>Score Card</span>
+                    </>
+                  )}
+                </button>
+
+                {mode === "daily" || mode === "archive" ? (
+                  <Link
+                    href="/unlimited"
+                    onClick={() => trackEvent("mode_switch", { to: "unlimited", from: `${mode}_result` })}
+                    className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-[#172D24] bg-white px-4 text-sm font-bold text-[#172D24] transition hover:bg-[#F3F6F4]"
+                  >
+                    <span>Play Unlimited</span>
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => startFreshUnlimited(assets, difficulty)}
+                    className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-[#172D24] bg-white px-4 text-sm font-bold text-[#172D24] transition hover:bg-[#F3F6F4]"
+                  >
+                    <IconRefresh className="h-4 w-4" />
+                    <span>Play again</span>
+                  </button>
+                )}
+              </div>
+
+              {copyStatus === "fallback" ? (
+                <div className="mt-3 rounded-xl border border-[#E5A447] bg-[#FEF5E7] p-3">
+                  <p className="text-xs font-semibold text-[#7A4B08]">
+                    Automatic copy was blocked by your browser. Select and copy your result below:
+                  </p>
+                  <textarea
+                    readOnly
+                    value={shareText}
+                    rows={5}
+                    onFocus={(e) => e.currentTarget.select()}
+                    className="mt-2 w-full rounded-lg border border-[#D5E1DA] bg-white p-2 font-mono text-xs text-[#172D24]"
+                  />
                 </div>
               ) : null}
             </div>
+          ) : null}
 
-            <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-              <button
-                type="button"
-                onClick={handleShare}
-                className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-[#267653] px-4 text-sm font-bold text-white transition hover:bg-[#1D5D41]"
-              >
-                {copyStatus === "copied" || copyStatus === "shared" ? (
-                  <>
-                    <IconCheck className="h-4 w-4" />
-                    <span>{copyStatus === "shared" ? "Shared!" : "Copied Result!"}</span>
-                  </>
-                ) : (
-                  <>
-                    <IconShare className="h-4 w-4" />
-                    <span>Share Result</span>
-                  </>
-                )}
-              </button>
+          {/* Subtle Round Caption */}
+          <p className="mx-auto mt-6 max-w-[460px] text-center text-xs leading-relaxed text-[#4A6359]">
+            {mode === "daily"
+              ? `Today's round · ${puzzle.date} · the same board for every player worldwide until 00:00 UTC.`
+              : mode === "archive"
+                ? `Archive round · ${puzzle.date} UTC · saved separately without changing your Daily streak.`
+                : `Unlimited ${DIFFICULTY_CONFIGS[puzzle.difficulty].label} round · avoids your last 50 played words.`}
+          </p>
 
-              <button
-                type="button"
-                onClick={handleSaveCard}
-                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[#D5E1DA] bg-[#F3F6F4] px-4 text-sm font-bold text-[#172D24] transition hover:border-[#267653]"
-              >
-                {imageSaved ? (
-                  <>
-                    <IconCheck className="h-4 w-4 text-[#267653]" />
-                    <span>Saved PNG</span>
-                  </>
-                ) : (
-                  <>
-                    <IconDownload className="h-4 w-4" />
-                    <span>Score Card</span>
-                  </>
-                )}
-              </button>
+          {/* Guess History (Newest First) */}
+          {gameState.guesses.length > 0 ? (
+            <div className="mx-auto mt-6 max-w-[540px] border-t border-[#D5E1DA] pt-4">
+              <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-[#4A6359]">
+                <span>Guess History ({gameState.guesses.length})</span>
+                <span>Dictionary Distance</span>
+              </div>
 
-              {mode === "daily" || mode === "archive" ? (
-                <Link
-                  href="/unlimited"
-                  onClick={() => trackEvent("mode_switch", { to: "unlimited", from: `${mode}_result` })}
-                  className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-[#172D24] bg-white px-4 text-sm font-bold text-[#172D24] transition hover:bg-[#F3F6F4]"
-                >
-                  <span>Play Unlimited</span>
-                </Link>
-              ) : (
+              <ol className="mt-2.5 space-y-2">
+                {[...gameState.guesses].reverse().map((entry, revIdx) => {
+                  const attemptNumber = gameState.guesses.length - revIdx;
+                  const isExact = entry.direction === "exact";
+                  const isLater = entry.direction === "later";
+
+                  return (
+                    <li
+                      key={`${entry.word}-${attemptNumber}`}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E5EDE8] bg-white px-4 py-2.5"
+                    >
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#F3F6F4] text-xs font-bold text-[#4A6359]">
+                          {attemptNumber}
+                        </span>
+                        <span className="break-all font-[family-name:var(--font-display)] text-base font-bold text-[#172D24]">
+                          {entry.word}
+                        </span>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        {!isExact ? (
+                          <span className="text-xs font-semibold tabular-nums text-[#4A6359]">
+                            {entry.distance.toLocaleString()} {entry.distance === 1 ? "word" : "words"} away
+                          </span>
+                        ) : null}
+
+                        {isExact ? (
+                          <span className="inline-flex items-center gap-1 rounded-lg bg-[#267653] px-2.5 py-1 text-xs font-bold text-white">
+                            <IconCheck className="h-3.5 w-3.5" />
+                            <span>Exact match</span>
+                          </span>
+                        ) : isLater ? (
+                          <span className="inline-flex items-center gap-1 rounded-lg bg-[#EDF5FC] px-2.5 py-1 text-xs font-bold text-[#1D5694]">
+                            <IconArrowDown className="h-3.5 w-3.5" />
+                            <span>Answer is later</span>
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 rounded-lg bg-[#FEF5E7] px-2.5 py-1 text-xs font-bold text-[#7A4B08]">
+                            <IconArrowUp className="h-3.5 w-3.5" />
+                            <span>Answer is earlier</span>
+                          </span>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
+          ) : null}
+
+          {/* Canvas Bottom Interior Corners: Give up & Challenge a friend */}
+          <div className="mx-auto mt-7 flex max-w-[540px] flex-wrap items-center justify-between gap-3 pt-2 text-xs font-semibold">
+            {!finished ? (
+              !confirmGiveUp ? (
                 <button
                   type="button"
-                  onClick={() => startFreshUnlimited(assets, difficulty)}
-                  className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-[#172D24] bg-white px-4 text-sm font-bold text-[#172D24] transition hover:bg-[#F3F6F4]"
+                  onClick={() => setConfirmGiveUp(true)}
+                  className="text-[#4A6359] underline-offset-4 transition hover:text-[#B42318] hover:underline"
                 >
-                  <IconRefresh className="h-4 w-4" />
-                  <span>Play again</span>
+                  Give up
                 </button>
-              )}
-            </div>
+              ) : (
+                <div className="flex items-center gap-2">
+                  <span className="text-[#B42318]">Reveal answer?</span>
+                  <button
+                    type="button"
+                    onClick={handleConfirmGiveUp}
+                    className="rounded-lg bg-[#B42318] px-2.5 py-1 font-bold text-white hover:bg-[#912018]"
+                  >
+                    Yes, reveal
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmGiveUp(false)}
+                    className="rounded-lg border border-[#D5E1DA] bg-white px-2.5 py-1 text-[#172D24]"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              )
+            ) : (
+              <span className="text-[#4A6359]">Round finished</span>
+            )}
 
-            {/* Clipboard Fallback Box */}
-            {copyStatus === "fallback" ? (
-              <div className="mt-3 rounded-xl border border-[#E5A447] bg-[#FEF5E7] p-3">
-                <p className="text-xs font-semibold text-[#7A4B08]">
-                  Automatic copy was blocked by your browser. Select and copy your result below:
-                </p>
-                <textarea
-                  readOnly
-                  value={shareText}
-                  rows={5}
-                  onFocus={(e) => e.currentTarget.select()}
-                  className="mt-2 w-full rounded-lg border border-[#D5E1DA] bg-white p-2 font-mono text-xs text-[#172D24]"
-                />
-              </div>
+            <Link
+              href="/challenge"
+              className="text-[#4A6359] underline-offset-4 transition hover:text-[#267653] hover:underline"
+            >
+              Challenge a friend →
+            </Link>
+          </div>
+        </section>
+
+        {/* Bottom Utility Bar: Like · Share · Fullscreen */}
+        <div className="mt-3.5 flex flex-wrap items-center justify-between gap-3 px-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleToggleLike}
+              disabled={likeBusy}
+              aria-pressed={hasLiked}
+              className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl border px-3.5 text-xs font-bold transition sm:text-sm ${
+                hasLiked
+                  ? "border-[#267653] bg-[#E8F5EE] text-[#267653]"
+                  : "border-[#D5E1DA] bg-white text-[#172D24] hover:border-[#267653]"
+              }`}
+            >
+              <IconHeart className={`h-4 w-4 ${hasLiked ? "fill-current" : ""}`} />
+              <span>Like</span>
+              {likesCount !== null ? (
+                <span className="tabular-nums text-[#4A6359]">{likesCount}</span>
+              ) : null}
+            </button>
+
+            <button
+              type="button"
+              onClick={handleBarShare}
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#D5E1DA] bg-white px-3.5 text-xs font-bold text-[#172D24] transition hover:border-[#267653] sm:text-sm"
+            >
+              <IconShare className="h-4 w-4" />
+              <span>Share</span>
+            </button>
+
+            {fullscreenSupported ? (
+              <button
+                type="button"
+                onClick={handleToggleFullscreen}
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#D5E1DA] bg-white px-3.5 text-xs font-bold text-[#172D24] transition hover:border-[#267653] sm:text-sm"
+              >
+                <IconMaximize className="h-4 w-4" />
+                <span>{isFullscreen ? "Exit Fullscreen" : "Fullscreen"}</span>
+              </button>
+            ) : null}
+
+            {barShareNotice ? (
+              <span className="text-xs font-semibold text-[#267653]">{barShareNotice}</span>
             ) : null}
           </div>
-        )}
 
-        {/* Guess History (Separated from boundary display, newest first) */}
-        {gameState.guesses.length > 0 ? (
-          <div className="mt-5 border-t border-[#D5E1DA] pt-4">
-            <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-[#4A6359]">
-              <span>Guess History ({gameState.guesses.length})</span>
-              <span>Dictionary Distance</span>
-            </div>
-
-            <ol className="mt-2.5 space-y-2">
-              {[...gameState.guesses].reverse().map((entry, revIdx) => {
-                const attemptNumber = gameState.guesses.length - revIdx;
-                const isExact = entry.direction === "exact";
-                const isLater = entry.direction === "later";
-
-                return (
-                  <li
-                    key={`${entry.word}-${attemptNumber}`}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E5EDE8] bg-white px-3.5 py-2.5"
-                  >
-                    <div className="flex min-w-0 items-center gap-2.5">
-                      <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#F3F6F4] text-xs font-bold text-[#4A6359]">
-                        {attemptNumber}
-                      </span>
-                      <span className="break-all font-[family-name:var(--font-display)] text-base font-bold text-[#172D24]">
-                        {entry.word}
-                      </span>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2">
-                      {!isExact ? (
-                        <span className="text-xs font-semibold tabular-nums text-[#4A6359]">
-                          {entry.distance.toLocaleString()} {entry.distance === 1 ? "word" : "words"} away
-                        </span>
-                      ) : null}
-
-                      {isExact ? (
-                        <span className="inline-flex items-center gap-1 rounded-lg bg-[#267653] px-2.5 py-1 text-xs font-bold text-white">
-                          <IconCheck className="h-3.5 w-3.5" />
-                          <span>Exact match</span>
-                        </span>
-                      ) : isLater ? (
-                        <span className="inline-flex items-center gap-1 rounded-lg bg-[#EDF5FC] px-2.5 py-1 text-xs font-bold text-[#1D5694]">
-                          <IconArrowDown className="h-3.5 w-3.5" />
-                          <span>Answer is later</span>
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 rounded-lg bg-[#FEF5E7] px-2.5 py-1 text-xs font-bold text-[#7A4B08]">
-                          <IconArrowUp className="h-3.5 w-3.5" />
-                          <span>Answer is earlier</span>
-                        </span>
-                      )}
-                    </div>
-                  </li>
-                );
-              })}
-            </ol>
-          </div>
-        ) : null}
-      </section>
+          <span className="text-xs text-[#4A6359]">
+            79,576 English words · independent alphabetical word hunt
+          </span>
+        </div>
+      </div>
     </div>
   );
 }

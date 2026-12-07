@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { MiddleWordBoard } from "@/components/game/MiddleWordBoard";
 import { FaqAccordion, type FaqItem } from "@/components/sections/FaqAccordion";
+import { DailyCommentsSection } from "@/components/sections/DailyCommentsSection";
 import { IconArrowDown, IconArrowUp, IconCheck } from "@/components/game/Icons";
 
 export const metadata: Metadata = {
@@ -20,14 +21,14 @@ const HOME_FAQS: FaqItem[] = [
       "Yes. Daily Challenge, Unlimited (Easy, Classic, Hard), Daily Archive, Time Attack, Friend Challenge, Creator Mode, and the Word Solver are 100% free in your browser with no downloads, no sign-up, and no paywalls.",
   },
   {
-    question: "What does dictionary distance mean in Middle Word?",
+    question: "What does dictionary distance mean in Middle Word Game?",
     answer:
       "Dictionary distance is the exact number of word entries separating your guess from the hidden answer inside our sorted 79,576-word English dictionary (version v1). It measures strict A–Z alphabetical distance, not spelling similarity or meaning.",
   },
   {
-    question: "How is Middle Word different from Wordle or Contexto?",
+    question: "How is Middle Word Game different from Wordle or Contexto?",
     answer:
-      "Wordle tests letter placement inside fixed 5-letter words, and Contexto ranks guesses by AI semantic similarity. Middle Word is a pure alphabetical binary-search game: any valid English word length is allowed, and every guess gives deterministic alphabetical direction and exact dictionary distance.",
+      "Wordle tests letter placement inside fixed 5-letter words, and Contexto ranks guesses by AI semantic similarity. Middle Word Game is a pure alphabetical binary-search game: any valid English word length is allowed, and every guess gives deterministic alphabetical direction and exact dictionary distance.",
   },
   {
     question: "Do invalid, duplicate, or out-of-range guesses cost a turn?",
@@ -35,7 +36,7 @@ const HOME_FAQS: FaqItem[] = [
       "No. Empty inputs, misspelled words outside the dictionary, repeated guesses, and words outside your current earlier/later boundaries are blocked automatically without deducting a guess.",
   },
   {
-    question: "When does the Daily Challenge reset?",
+    question: "When does the Daily Middle Word Game reset?",
     answer:
       "A new original Daily Middle Word unlocks globally every day at 00:00 UTC. Every player on every device receives the exact same frozen puzzle and dictionary version for that UTC date.",
   },
@@ -103,64 +104,6 @@ const BREADCRUMB_JSON_LD = {
   ],
 };
 
-const SECONDARY_MODES = [
-  {
-    href: "/archive",
-    eyebrow: "Past UTC Puzzles",
-    title: "Daily Archive",
-    description:
-      "Replay any published MiddleWordGame.win daily puzzle by date with separate stats that never alter your live streak.",
-    cta: "Browse Archive",
-  },
-  {
-    href: "/timed",
-    eyebrow: "60s · 120s · 180s",
-    title: "Time Attack",
-    description:
-      "Race an absolute countdown clock on Classic word ranges and log your fastest solve time per duration.",
-    cta: "Start Time Attack",
-  },
-  {
-    href: "/challenge",
-    eyebrow: "Head-to-Head Link",
-    title: "Friend Challenge",
-    description:
-      "Send a spoiler-free seeded URL so a friend faces the exact same boundaries and compares guesses, hints, and speed.",
-    cta: "Create Challenge",
-  },
-];
-
-const COMPANION_TOOLS = [
-  {
-    href: "/solver",
-    eyebrow: "Filter Tool",
-    title: "Middle Word Solver",
-    description: "List sorted words between two boundaries and spot the median midpoint guess.",
-    cta: "Open Solver",
-  },
-  {
-    href: "/hints",
-    eyebrow: "Spoiler-Safe",
-    title: "Today's Hints",
-    description: "Reveal progressive clues for today's Daily Middle Word Game one step at a time.",
-    cta: "View Hints",
-  },
-  {
-    href: "/answers",
-    eyebrow: "Daily Solutions",
-    title: "Today's Answer",
-    description: "Check today's spoiler-protected MiddleWordGame.win answer and recent past days.",
-    cta: "View Answers",
-  },
-  {
-    href: "/creator",
-    eyebrow: "9:16 Vertical",
-    title: "Creator Mode",
-    description: "Distraction-free vertical layout with oversized text for TikTok & Shorts clips.",
-    cta: "Launch Studio",
-  },
-];
-
 const WORKED_EXAMPLE_STEPS = [
   {
     step: 1,
@@ -168,7 +111,7 @@ const WORKED_EXAMPLE_STEPS = [
     distance: "18 words away",
     direction: "later" as const,
     windowAfter: "apricot → banana",
-    note: "Splits the opening range. Because the target is later, apricot becomes your new Earlier Boundary.",
+    note: "Splits the opening range cleanly. Because the hidden word comes later in the alphabet, apricot moves up to become your new Earlier Boundary.",
   },
   {
     step: 2,
@@ -176,7 +119,7 @@ const WORKED_EXAMPLE_STEPS = [
     distance: "4 words away",
     direction: "earlier" as const,
     windowAfter: "apricot → atlas",
-    note: "Only 4 dictionary entries away—the hidden word sits immediately before atlas.",
+    note: "A huge jump—only 4 dictionary entries away! That tells you the target sits immediately before atlas in alphabetical order.",
   },
   {
     step: 3,
@@ -184,7 +127,7 @@ const WORKED_EXAMPLE_STEPS = [
     distance: "1 word away",
     direction: "later" as const,
     windowAfter: "asleep → atlas",
-    note: "Locked onto the 'as-' prefix with a distance of just 1 dictionary entry.",
+    note: "Now locked onto the 'as-' prefix with a distance of just 1 dictionary entry between asleep and atlas.",
   },
   {
     step: 4,
@@ -192,7 +135,7 @@ const WORKED_EXAMPLE_STEPS = [
     distance: "Exact match",
     direction: "exact" as const,
     windowAfter: "Solved in 4/10 guesses",
-    note: "Hidden word solved through pure alphabetical deduction—zero hints needed.",
+    note: "Hidden word solved through pure alphabetical deduction—zero hints used.",
   },
 ];
 
@@ -204,7 +147,6 @@ const MODE_COMPARISON_ROWS = [
     guesses: "12 guesses",
     hints: "3 hints",
     timer: "Untimed",
-    bestFor: "Beginners, warm-ups & ESL vocabulary",
   },
   {
     mode: "Daily Challenge",
@@ -213,7 +155,6 @@ const MODE_COMPARISON_ROWS = [
     guesses: "10 guesses",
     hints: "2 hints",
     timer: "00:00 UTC reset",
-    bestFor: "One shared global puzzle & daily streaks",
   },
   {
     mode: "Unlimited Classic",
@@ -222,7 +163,6 @@ const MODE_COMPARISON_ROWS = [
     guesses: "10 guesses",
     hints: "2 hints",
     timer: "Untimed",
-    bestFor: "Endless practice with repeat avoidance",
   },
   {
     mode: "Hard Mode",
@@ -231,7 +171,6 @@ const MODE_COMPARISON_ROWS = [
     guesses: "10 guesses",
     hints: "0 hints",
     timer: "Untimed",
-    bestFor: "Binary-search experts & wide vocabularies",
   },
   {
     mode: "Time Attack",
@@ -240,7 +179,65 @@ const MODE_COMPARISON_ROWS = [
     guesses: "10 guesses",
     hints: "2 hints",
     timer: "60s / 120s / 180s",
-    bestFor: "Speed-runners & high-pressure rounds",
+  },
+];
+
+const EXPLORE_MODES = [
+  {
+    href: "/unlimited",
+    tag: "Endless Play",
+    title: "Middle Word Unlimited",
+    description:
+      "Play back-to-back puzzles on Easy, Classic, or Hard with automatic 50-word repeat avoidance.",
+  },
+  {
+    href: "/archive",
+    tag: "Past Dates",
+    title: "Daily Archive",
+    description:
+      "Replay any published MiddleWordGame.win daily board by UTC date without altering your live streak.",
+  },
+  {
+    href: "/timed",
+    tag: "60s · 120s · 180s",
+    title: "Time Attack",
+    description:
+      "Race an absolute countdown clock on Classic ranges and record your fastest solve time per tier.",
+  },
+  {
+    href: "/challenge",
+    tag: "Head-to-Head",
+    title: "Friend Challenge",
+    description:
+      "Share a spoiler-free seeded URL so friends play the exact same word and compare guesses and time.",
+  },
+  {
+    href: "/solver",
+    tag: "Filter Tool",
+    title: "Middle Word Solver",
+    description:
+      "List every dictionary word between two boundaries and highlight the optimal median midpoint guess.",
+  },
+  {
+    href: "/hints",
+    tag: "Spoiler-Safe",
+    title: "Today's Daily Hints",
+    description:
+      "Reveal progressive clues for today's MiddleWordGame.win board one step at a time.",
+  },
+  {
+    href: "/answers",
+    tag: "Solutions",
+    title: "Today's Daily Answer",
+    description:
+      "Check today's spoiler-protected solution and recent past daily answers for MiddleWordGame.win.",
+  },
+  {
+    href: "/creator",
+    tag: "9:16 Vertical",
+    title: "Creator Mode Studio",
+    description:
+      "Distraction-free vertical recording layout with oversized typography for TikTok and YouTube Shorts.",
   },
 ];
 
@@ -261,233 +258,209 @@ export default function HomePage() {
       />
 
       {/* =========================================================
-          CHAPTER 0: CLEAN PLAY WORKSPACE (Pure white, zero clutter)
+          ABOVE-THE-FOLD: EDITORIAL HEADER + SPACIOUS GAME STAGE
          ========================================================= */}
-      <section className="bg-white pb-16 pt-6 sm:pb-20 sm:pt-8">
-        <div className="mx-auto max-w-[1120px] px-4 sm:px-6">
-          <div className="mx-auto max-w-[580px] text-center">
-            <h1 className="font-[family-name:var(--font-display)] text-[30px] font-bold leading-tight tracking-tight text-[#172D24] sm:text-[40px]">
-              Middle Word Game
-            </h1>
-            <p className="mt-2 text-sm text-[#4A6359] sm:text-base">
-              Guess the hidden English word between two alphabetical boundaries. Free Daily &amp;
-              Unlimited play—no sign-up.
-            </p>
+      <section className="bg-white pb-16 pt-6 sm:pb-20 sm:pt-10">
+        <div className="mx-auto max-w-[920px] px-4 sm:px-6">
+          {/* Editorial Masthead aligned with Stage */}
+          <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-[#267653]">
+                — Daily Word Puzzle —
+              </p>
+              <h1 className="mt-1.5 font-[family-name:var(--font-display)] text-[38px] font-bold leading-[1.05] tracking-tight text-[#172D24] sm:text-[52px]">
+                Middle Word Game<span className="text-[#267653]">.</span>
+              </h1>
+              <p className="mt-2.5 max-w-xl text-base leading-relaxed text-[#4A6359] sm:text-lg">
+                Somewhere between two alphabetical words is the hidden answer you&apos;re looking
+                for. Free to play daily or unlimited—no sign-up.
+              </p>
+            </div>
+
+            {/* Clean Editorial Challenge Stamp (Desktop/Tablet) */}
+            <div className="hidden h-24 w-24 shrink-0 flex-col items-center justify-center rounded-full border-2 border-dashed border-[#D5E1DA] bg-[#F3F6F4] text-center sm:flex">
+              <span className="text-[9px] font-bold uppercase tracking-widest text-[#4A6359]">
+                The Goal
+              </span>
+              <span className="font-[family-name:var(--font-display)] text-2xl font-bold leading-none text-[#267653]">
+                10
+              </span>
+              <span className="mt-0.5 text-[10px] font-semibold leading-tight text-[#4A6359]">
+                guesses to
+                <br />
+                find it
+              </span>
+            </div>
           </div>
 
-          <div className="mt-5">
-            <MiddleWordBoard mode="daily" />
-          </div>
-
-          {/* Single restrained trust anchor line (replaces repetitive pill clutter) */}
-          <p className="mx-auto mt-6 max-w-[580px] text-center text-xs font-medium tracking-wide text-[#4A6359]">
-            79,576 Licensed English Words &nbsp;·&nbsp; 365 Original Daily Puzzles &nbsp;·&nbsp;
-            00:00 UTC Reset &nbsp;·&nbsp; 100% Free
-          </p>
+          {/* Interactive Game Stage (Input embedded right between Earlier & Later boundaries!) */}
+          <MiddleWordBoard mode="daily" />
         </div>
       </section>
 
       {/* =========================================================
-          CHAPTER 01: PLAY MODES & TOOLS (Distinct #E9F0EC Band)
+          01 / OVERVIEW — Large-Type Editorial Rail
          ========================================================= */}
       <section
-        aria-labelledby="chapter-modes"
-        className="border-y border-[#D5E1DA] bg-[#E9F0EC] py-16 sm:py-20"
+        aria-labelledby="sec-overview"
+        className="border-t border-[#D5E1DA] bg-[#F3F6F4] py-16 sm:py-20"
       >
-        <div className="mx-auto max-w-[1120px] px-4 sm:px-6">
-          {/* Chapter Header */}
-          <div className="flex flex-col justify-between gap-4 border-b border-[#C2D4CA] pb-6 md:flex-row md:items-end">
-            <div className="max-w-2xl">
-              <p className="font-mono text-xs font-bold uppercase tracking-widest text-[#267653]">
-                01 · Play Modes &amp; Tools
-              </p>
-              <h2
-                id="chapter-modes"
-                className="mt-1.5 font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight text-[#172D24] sm:text-3xl"
-              >
-                More Ways to Play Middle Word Game
-              </h2>
-            </div>
-            <p className="max-w-md text-sm leading-relaxed text-[#4A6359]">
-              Finished today&apos;s Daily Middle Word Game? Switch to endless rounds, past UTC
-              archives, timed sprints, or head-to-head friend links.
+        <div className="mx-auto grid max-w-[1040px] grid-cols-1 gap-6 px-4 sm:px-6 lg:grid-cols-[210px_1fr] lg:gap-12">
+          <div className="pt-1.5">
+            <p className="font-mono text-xs font-bold uppercase tracking-[0.16em] text-[#267653]">
+              01 / Overview —
             </p>
           </div>
 
-          {/* Featured Primary Mode Card (High-Contrast Dark Forest Anchor) */}
-          <div className="mt-8 rounded-2xl bg-[#172D24] p-6 text-white shadow-sm sm:p-8">
-            <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
-              <div className="max-w-2xl">
-                <span className="inline-block rounded-md bg-[#267653] px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-white">
-                  Most Popular · Endless Play
-                </span>
-                <h3 className="mt-3 font-[family-name:var(--font-display)] text-2xl font-bold sm:text-3xl">
-                  Middle Word Unlimited
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-white/85 sm:text-base">
-                  Generate unlimited fresh Middle Word Game puzzles on demand with 50-word repeat
-                  avoidance. Pick Easy (30–80 words), Classic (100–300 words), or Hard (500–1,500
-                  words, zero hints) with separate streak tracking.
-                </p>
-              </div>
+          <div className="max-w-[740px]">
+            <h2
+              id="sec-overview"
+              className="font-[family-name:var(--font-display)] text-[30px] font-bold leading-tight tracking-tight text-[#172D24] sm:text-[38px]"
+            >
+              Find a word hiding in plain alphabetical order.
+            </h2>
 
-              <div className="flex shrink-0 flex-wrap items-center gap-3">
-                <Link
-                  href="/unlimited"
-                  className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[#E5A447] px-6 text-sm font-bold text-[#172D24] transition hover:brightness-105"
-                >
-                  Play Unlimited →
-                </Link>
-                <div className="flex items-center gap-2">
-                  <Link
-                    href="/easy"
-                    className="inline-flex min-h-12 items-center rounded-xl border border-white/30 px-4 text-xs font-bold text-white transition hover:bg-white/10"
-                  >
-                    Easy →
-                  </Link>
-                  <Link
-                    href="/hard"
-                    className="inline-flex min-h-12 items-center rounded-xl border border-white/30 px-4 text-xs font-bold text-white transition hover:bg-white/10"
-                  >
-                    Hard →
-                  </Link>
-                </div>
-              </div>
-            </div>
-          </div>
+            <p className="mt-5 text-base leading-[1.8] text-[#4A6359] sm:text-[17px]">
+              <strong className="text-[#172D24]">Middle Word Game</strong> is a clean, deterministic
+              English word-guessing puzzle built around strict A–Z dictionary order. Every round
+              gives you two visible anchor words—an earlier boundary and a later boundary—with one
+              hidden target word sitting somewhere between them.
+            </p>
 
-          {/* 3 Uniform Secondary Play Mode Cards (Strict Repetition Principle) */}
-          <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-3">
-            {SECONDARY_MODES.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="group flex flex-col justify-between rounded-2xl border border-[#D5E1DA] bg-white p-6 transition hover:-translate-y-0.5 hover:border-[#267653] hover:shadow-sm"
-              >
-                <div>
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#267653]">
-                    {item.eyebrow}
-                  </span>
-                  <h3 className="mt-1.5 font-[family-name:var(--font-display)] text-xl font-bold text-[#172D24]">
-                    {item.title}
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-[#4A6359]">{item.description}</p>
-                </div>
-                <div className="mt-5">
-                  <span className="inline-flex min-h-10 items-center rounded-xl border border-[#267653]/30 bg-[#E8F5EE] px-4 text-xs font-bold text-[#267653] transition group-hover:bg-[#267653] group-hover:text-white">
-                    {item.cta} →
-                  </span>
-                </div>
-              </Link>
-            ))}
-          </div>
+            <p className="mt-4 text-base leading-[1.8] text-[#4A6359] sm:text-[17px]">
+              Unlike 5-letter grid puzzles or semantic AI word games, Middle Word Game rewards pure
+              alphabetical reasoning and everyday English vocabulary. Each valid guess narrows the
+              corridor and reveals the exact number of dictionary entries separating your word from
+              the hidden answer.
+            </p>
 
-          {/* Difficulty & Mode Comparison Table (Grouped inside Chapter 01 — Explicit Clickable Pills) */}
-          <div className="mt-10">
-            <h3 className="font-[family-name:var(--font-display)] text-lg font-bold text-[#172D24]">
-              Difficulty &amp; Mode Comparison
-            </h3>
-            <div className="mt-3 overflow-x-auto rounded-2xl border border-[#D5E1DA] bg-white">
-              <table className="w-full min-w-[640px] border-collapse text-left text-sm">
+            {/* Clean Mode & Difficulty Table inside Overview */}
+            <div className="mt-8 overflow-x-auto rounded-2xl border border-[#D5E1DA] bg-white">
+              <table className="w-full min-w-[540px] border-collapse text-left text-sm sm:text-base">
                 <thead>
-                  <tr className="border-b border-[#D5E1DA] bg-[#F3F6F4] text-xs font-bold uppercase tracking-wider text-[#172D24]">
+                  <tr className="border-b border-[#D5E1DA] bg-[#E9F0EC] text-xs font-bold uppercase tracking-wider text-[#172D24]">
                     <th className="px-4 py-3.5">Mode (Click to Play)</th>
-                    <th className="px-4 py-3.5">Candidate Range</th>
+                    <th className="px-4 py-3.5">Word Window</th>
                     <th className="px-4 py-3.5">Guesses</th>
                     <th className="px-4 py-3.5">Hints</th>
-                    <th className="px-4 py-3.5">Timer</th>
-                    <th className="px-4 py-3.5">Best For</th>
+                    <th className="px-4 py-3.5">Clock</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#E5EDE8]">
                   {MODE_COMPARISON_ROWS.map((row) => (
                     <tr key={row.mode} className="transition hover:bg-[#F3F6F4]/70">
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-3.5">
                         <Link
                           href={row.href}
-                          className="inline-flex items-center gap-1 rounded-lg bg-[#E8F5EE] px-2.5 py-1 text-xs font-bold text-[#267653] transition hover:bg-[#267653] hover:text-white"
+                          className="inline-flex items-center gap-1 rounded-lg bg-[#E8F5EE] px-3 py-1 text-xs font-bold text-[#267653] transition hover:bg-[#267653] hover:text-white sm:text-sm"
                         >
                           <span>{row.mode}</span>
                           <span aria-hidden="true">→</span>
                         </Link>
                       </td>
-                      <td className="px-4 py-3 font-mono text-xs font-semibold text-[#172D24]">
+                      <td className="px-4 py-3.5 font-mono text-xs font-semibold text-[#172D24] sm:text-sm">
                         {row.range}
                       </td>
-                      <td className="px-4 py-3 text-[#4A6359]">{row.guesses}</td>
-                      <td className="px-4 py-3 text-[#4A6359]">{row.hints}</td>
-                      <td className="px-4 py-3 text-[#4A6359]">{row.timer}</td>
-                      <td className="px-4 py-3 text-[#4A6359]">{row.bestFor}</td>
+                      <td className="px-4 py-3.5 text-[#4A6359]">{row.guesses}</td>
+                      <td className="px-4 py-3.5 text-[#4A6359]">{row.hints}</td>
+                      <td className="px-4 py-3.5 text-[#4A6359]">{row.timer}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
           </div>
-
-          {/* 4 Uniform Companion Tool Cards (Consistent Row) */}
-          <div className="mt-10">
-            <h3 className="font-[family-name:var(--font-display)] text-lg font-bold text-[#172D24]">
-              Companion Tools &amp; Daily Helpers
-            </h3>
-            <div className="mt-3 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-              {COMPANION_TOOLS.map((tool) => (
-                <Link
-                  key={tool.href}
-                  href={tool.href}
-                  className="group flex flex-col justify-between rounded-xl border border-[#D5E1DA] bg-white p-4 transition hover:-translate-y-0.5 hover:border-[#267653]"
-                >
-                  <div>
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#4A6359]">
-                      {tool.eyebrow}
-                    </span>
-                    <h4 className="mt-1 font-[family-name:var(--font-display)] text-base font-bold text-[#172D24] group-hover:text-[#267653]">
-                      {tool.title}
-                    </h4>
-                    <p className="mt-1.5 text-xs leading-relaxed text-[#4A6359]">
-                      {tool.description}
-                    </p>
-                  </div>
-                  <span className="mt-3.5 text-xs font-bold text-[#267653]">
-                    {tool.cta} →
-                  </span>
-                </Link>
-              ))}
-            </div>
-          </div>
         </div>
       </section>
 
       {/* =========================================================
-          CHAPTER 02: HOW IT WORKS + EDITORIAL (Clean White, No Box Nesting)
+          02 / HOW TO PLAY — Single-Column Spacious Steps + Worked Example
          ========================================================= */}
-      <section aria-labelledby="chapter-how" className="bg-white py-16 sm:py-20">
-        <div className="mx-auto max-w-[1120px] px-4 sm:px-6">
-          <div className="border-b border-[#E5EDE8] pb-6">
-            <p className="font-mono text-xs font-bold uppercase tracking-widest text-[#267653]">
-              02 · Rules &amp; Walkthrough
+      <section
+        aria-labelledby="sec-how-to-play"
+        className="border-t border-[#D5E1DA] bg-white py-16 sm:py-20"
+      >
+        <div className="mx-auto grid max-w-[1040px] grid-cols-1 gap-6 px-4 sm:px-6 lg:grid-cols-[210px_1fr] lg:gap-12">
+          <div className="pt-1.5">
+            <p className="font-mono text-xs font-bold uppercase tracking-[0.16em] text-[#267653]">
+              02 / How to Play —
             </p>
-            <h2
-              id="chapter-how"
-              className="mt-1.5 font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight text-[#172D24] sm:text-3xl"
-            >
-              How Middle Word Game Works
-            </h2>
           </div>
 
-          <div className="mt-10 grid grid-cols-1 gap-12 lg:grid-cols-12 lg:items-start">
-            {/* Left 6 Cols: Clean Vertical Timeline (No grey-box-wrapping-white-boxes nesting!) */}
-            <div className="lg:col-span-6">
-              <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="max-w-[740px]">
+            <h2
+              id="sec-how-to-play"
+              className="font-[family-name:var(--font-display)] text-[30px] font-bold leading-tight tracking-tight text-[#172D24] sm:text-[38px]"
+            >
+              How to play Middle Word Game
+            </h2>
+
+            <p className="mt-4 text-base leading-[1.8] text-[#4A6359] sm:text-[17px]">
+              You don&apos;t need to memorize complex rules. Every Daily and Unlimited board follows
+              the exact same four-step loop:
+            </p>
+
+            <ol className="mt-8 space-y-6">
+              <li className="border-b border-[#E5EDE8] pb-6">
                 <h3 className="font-[family-name:var(--font-display)] text-xl font-bold text-[#172D24]">
-                  See How 4 Guesses Solve a Board
+                  1. Read the two starting boundaries
                 </h3>
-                <span className="rounded-lg bg-[#E9F0EC] px-3 py-1 font-mono text-xs font-bold text-[#172D24]">
+                <p className="mt-2 text-base leading-[1.75] text-[#4A6359] sm:text-[17px]">
+                  The top card shows the <strong className="text-[#172D24]">alphabetically earlier</strong>{" "}
+                  word, and the bottom card shows the{" "}
+                  <strong className="text-[#172D24]">alphabetically later</strong> word. Your hidden
+                  target sits strictly between those two entries in our sorted English dictionary.
+                </p>
+              </li>
+
+              <li className="border-b border-[#E5EDE8] pb-6">
+                <h3 className="font-[family-name:var(--font-display)] text-xl font-bold text-[#172D24]">
+                  2. Type any valid English word in the middle box
+                </h3>
+                <p className="mt-2 text-base leading-[1.75] text-[#4A6359] sm:text-[17px]">
+                  Any word length is allowed as long as it appears in our 79,576-word dictionary and
+                  falls between the active boundaries. Misspellings, duplicates, and out-of-range
+                  guesses are blocked safely and never cost you a turn.
+                </p>
+              </li>
+
+              <li className="border-b border-[#E5EDE8] pb-6">
+                <h3 className="font-[family-name:var(--font-display)] text-xl font-bold text-[#172D24]">
+                  3. Read the direction and exact dictionary distance
+                </h3>
+                <p className="mt-2 text-base leading-[1.75] text-[#4A6359] sm:text-[17px]">
+                  Immediately after submitting, you learn whether the hidden word comes{" "}
+                  <strong className="text-[#1D5694]">later</strong> or{" "}
+                  <strong className="text-[#7A4B08]">earlier</strong> than your guess, plus how many
+                  dictionary entries separate you from the answer. Your guess automatically replaces
+                  one boundary to shrink the window.
+                </p>
+              </li>
+
+              <li>
+                <h3 className="font-[family-name:var(--font-display)] text-xl font-bold text-[#172D24]">
+                  4. Narrow the bracket, solve, and share spoiler-free
+                </h3>
+                <p className="mt-2 text-base leading-[1.75] text-[#4A6359] sm:text-[17px]">
+                  Keep bisecting the corridor until you land on the exact hidden word before your
+                  guesses run out. Copy your spoiler-free emoji trail (🟦 later · 🟨 earlier · 🟩
+                  exact) or download a 1080×1080 PNG score card.
+                </p>
+              </li>
+            </ol>
+
+            {/* Clean Vertical Timeline Worked Example (Full Width inside Single Column!) */}
+            <div className="mt-10 rounded-2xl border border-[#D5E1DA] bg-[#F3F6F4] p-6 sm:p-8">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D5E1DA] pb-4">
+                <h3 className="font-[family-name:var(--font-display)] text-xl font-bold text-[#172D24]">
+                  Worked Example: Solving a Board in 4 Guesses
+                </h3>
+                <span className="rounded-lg bg-white px-3 py-1 font-mono text-xs font-bold text-[#172D24]">
                   Start: apple → banana
                 </span>
               </div>
 
-              <ol className="relative mt-6 space-y-6 border-l-2 border-[#D5E1DA] pl-6">
+              <ol className="relative mt-6 space-y-6 border-l-2 border-[#C2D4CA] pl-6">
                 {WORKED_EXAMPLE_STEPS.map((item) => (
                   <li key={item.step} className="relative">
                     <span
@@ -499,232 +472,331 @@ export default function HomePage() {
                     </span>
 
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-baseline gap-2">
-                        <span className="font-[family-name:var(--font-display)] text-lg font-bold text-[#172D24]">
+                      <div className="flex items-baseline gap-2.5">
+                        <span className="font-[family-name:var(--font-display)] text-xl font-bold text-[#172D24]">
                           {item.guess}
                         </span>
-                        <span className="text-xs font-semibold text-[#4A6359]">
+                        <span className="text-sm font-semibold text-[#4A6359]">
                           · {item.distance}
                         </span>
                       </div>
 
                       {item.direction === "exact" ? (
-                        <span className="inline-flex items-center gap-1 rounded-md bg-[#267653] px-2.5 py-0.5 text-xs font-bold text-white">
+                        <span className="inline-flex items-center gap-1 rounded-lg bg-[#267653] px-3 py-1 text-xs font-bold text-white">
                           <IconCheck className="h-3.5 w-3.5" />
                           <span>Exact match</span>
                         </span>
                       ) : item.direction === "later" ? (
-                        <span className="inline-flex items-center gap-1 rounded-md bg-[#EDF5FC] px-2.5 py-0.5 text-xs font-bold text-[#1D5694]">
+                        <span className="inline-flex items-center gap-1 rounded-lg bg-[#EDF5FC] px-3 py-1 text-xs font-bold text-[#1D5694]">
                           <IconArrowDown className="h-3.5 w-3.5" />
                           <span>Answer is later</span>
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 rounded-md bg-[#FEF5E7] px-2.5 py-0.5 text-xs font-bold text-[#7A4B08]">
+                        <span className="inline-flex items-center gap-1 rounded-lg bg-[#FEF5E7] px-3 py-1 text-xs font-bold text-[#7A4B08]">
                           <IconArrowUp className="h-3.5 w-3.5" />
                           <span>Answer is earlier</span>
                         </span>
                       )}
                     </div>
 
-                    <p className="mt-1.5 text-sm leading-relaxed text-[#4A6359]">{item.note}</p>
-                    <p className="mt-1 font-mono text-xs font-semibold text-[#267653]">
-                      Window: {item.windowAfter}
+                    <p className="mt-2 text-base leading-relaxed text-[#4A6359]">{item.note}</p>
+                    <p className="mt-1.5 font-mono text-xs font-bold text-[#267653]">
+                      New window: {item.windowAfter}
                     </p>
                   </li>
                 ))}
               </ol>
             </div>
 
-            {/* Right 6 Cols: Crisp Left-Aligned Rules */}
-            <div className="lg:col-span-6">
-              <h3 className="font-[family-name:var(--font-display)] text-xl font-bold text-[#172D24]">
-                Three Simple Rules
-              </h3>
-              <p className="mt-2.5 text-sm leading-relaxed text-[#4A6359] sm:text-base">
-                Middle Word Game is a fast, logical English word-guessing game built around strict
-                A–Z dictionary order. Every puzzle opens with an{" "}
-                <strong className="text-[#172D24]">Earlier Boundary</strong> and a{" "}
-                <strong className="text-[#172D24]">Later Boundary</strong>, with one secret word
-                hidden strictly between them.
-              </p>
-
-              <dl className="mt-6 space-y-5 border-t border-[#E5EDE8] pt-6">
-                <div>
-                  <dt className="font-[family-name:var(--font-display)] text-base font-bold text-[#172D24]">
-                    1. Guess any valid English word inside the corridor
-                  </dt>
-                  <dd className="mt-1 text-sm leading-relaxed text-[#4A6359]">
-                    Any word length is allowed as long as it appears in our 79,576-word dictionary
-                    and falls strictly between the current boundaries. Typos or out-of-range words
-                    never cost a guess.
-                  </dd>
-                </div>
-                <div>
-                  <dt className="font-[family-name:var(--font-display)] text-base font-bold text-[#172D24]">
-                    2. Use direction &amp; distance to halve the range
-                  </dt>
-                  <dd className="mt-1 text-sm leading-relaxed text-[#4A6359]">
-                    Each valid guess narrows either the top or bottom boundary and tells you the
-                    exact number of dictionary entries separating you from the hidden word.
-                  </dd>
-                </div>
-                <div>
-                  <dt className="font-[family-name:var(--font-display)] text-base font-bold text-[#172D24]">
-                    3. Share spoiler-free grids or PNG score cards
-                  </dt>
-                  <dd className="mt-1 text-sm leading-relaxed text-[#4A6359]">
-                    Copy your emoji direction trail (🟦 later · 🟨 earlier · 🟩 exact) or download a
-                    1080×1080 score card without spoiling today&apos;s word for anyone else.
-                  </dd>
-                </div>
-              </dl>
-
-              <div className="mt-7 flex flex-wrap items-center gap-3">
-                <Link
-                  href="/how-to-play"
-                  className="inline-flex min-h-11 items-center rounded-xl border border-[#267653] bg-white px-5 text-sm font-bold text-[#267653] transition hover:bg-[#267653] hover:text-white"
-                >
-                  Full Rules &amp; Examples →
-                </Link>
-                <Link
-                  href="/strategy"
-                  className="inline-flex min-h-11 items-center rounded-xl border border-[#D5E1DA] bg-[#F3F6F4] px-5 text-sm font-bold text-[#172D24] transition hover:border-[#267653]"
-                >
-                  Binary Search Strategy →
-                </Link>
-              </div>
-            </div>
-          </div>
-
-          {/* Borderless Editorial Divider: vs Wordle/Contexto + E-E-A-T Dictionary Transparency */}
-          <div className="mt-16 grid grid-cols-1 gap-10 border-t border-[#E5EDE8] pt-12 lg:grid-cols-12">
-            <div className="lg:col-span-7">
-              <p className="text-xs font-bold uppercase tracking-widest text-[#1D5694]">
-                Why Players Love It
-              </p>
-              <h2 className="mt-1.5 font-[family-name:var(--font-display)] text-2xl font-bold text-[#172D24]">
-                Middle Word Game vs. Wordle &amp; Contexto
-              </h2>
-              <p className="mt-3 text-sm leading-relaxed text-[#4A6359] sm:text-base">
-                If you enjoy daily browser word games like Wordle, Contexto, or Semantle, Middle
-                Word Game trains a completely different mental skill:{" "}
-                <strong className="text-[#172D24]">alphabetical range deduction</strong>.
-              </p>
-              <ul className="mt-4 space-y-2.5 text-sm leading-relaxed text-[#4A6359]">
-                <li>
-                  <strong className="text-[#172D24]">No 5-letter restriction:</strong> Answers span
-                  everyday English words of varying lengths, testing true vocabulary recall rather
-                  than fixed-letter grids.
-                </li>
-                <li>
-                  <strong className="text-[#172D24]">Deterministic feedback, not fuzzy AI:</strong>{" "}
-                  Alphabetical order and dictionary index distance are 100% objective and
-                  verifiable.
-                </li>
-                <li>
-                  <strong className="text-[#172D24]">Quick 2-minute sessions:</strong> Plays
-                  instantly on mobile or desktop with zero downloads—ideal for coffee breaks,
-                  commuters, and ESL vocabulary warm-ups.
-                </li>
-              </ul>
-            </div>
-
-            <div className="lg:border-l lg:border-[#E5EDE8] lg:pl-10 lg:col-span-5">
-              <p className="text-xs font-bold uppercase tracking-widest text-[#267653]">
-                Fair Play &amp; Word List
-              </p>
-              <h2 className="mt-1.5 font-[family-name:var(--font-display)] text-2xl font-bold text-[#172D24]">
-                Original Puzzles &amp; Licensed Dictionary
-              </h2>
-              <p className="mt-3 text-sm leading-relaxed text-[#4A6359]">
-                MiddleWordGame.win runs on a version-locked, openly attributed{" "}
-                <strong className="text-[#172D24]">SCOWL English word list (v1)</strong> cleaned to{" "}
-                <strong className="text-[#172D24]">79,576 lowercase a–z entries</strong>, with
-                profanity filtered and separate difficulty pools curated for Easy (2,365 words),
-                Classic (9,449 words), and Hard (10,168 words).
-              </p>
-              <p className="mt-3 text-sm leading-relaxed text-[#4A6359]">
-                Our 365-day Daily Challenge calendar is pre-generated and frozen so every player
-                worldwide gets the identical puzzle on the same UTC date. MiddleWordGame.win is an
-                independent site and is not affiliated with PZL or any third-party puzzle brand.
-              </p>
-              <div className="mt-4">
-                <Link
-                  href="/about"
-                  className="text-sm font-bold text-[#267653] underline underline-offset-4"
-                >
-                  Read about our dictionary &amp; methodology →
-                </Link>
-              </div>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <Link
+                href="/how-to-play"
+                className="inline-flex min-h-12 items-center rounded-xl border border-[#267653] bg-white px-5 text-sm font-bold text-[#267653] transition hover:bg-[#267653] hover:text-white"
+              >
+                Read Complete Rules Guide →
+              </Link>
             </div>
           </div>
         </div>
       </section>
 
       {/* =========================================================
-          CHAPTER 03: STRATEGY & FAQ (Strong #E9F0EC Closing Band)
+          03 / THE MECHANICS — Deep Original SEO Content
          ========================================================= */}
       <section
-        aria-labelledby="chapter-faq"
-        className="-mb-16 border-t border-[#D5E1DA] bg-[#E9F0EC] py-16 sm:py-20"
+        aria-labelledby="sec-mechanics"
+        className="border-t border-[#D5E1DA] bg-[#F3F6F4] py-16 sm:py-20"
       >
-        <div className="mx-auto max-w-[1120px] px-4 sm:px-6">
-          <div className="border-b border-[#C2D4CA] pb-6">
-            <p className="font-mono text-xs font-bold uppercase tracking-widest text-[#267653]">
-              03 · Strategy &amp; FAQ
+        <div className="mx-auto grid max-w-[1040px] grid-cols-1 gap-6 px-4 sm:px-6 lg:grid-cols-[210px_1fr] lg:gap-12">
+          <div className="pt-1.5">
+            <p className="font-mono text-xs font-bold uppercase tracking-[0.16em] text-[#267653]">
+              03 / Deep Dive —
             </p>
-            <h2
-              id="chapter-faq"
-              className="mt-1.5 font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight text-[#172D24] sm:text-3xl"
-            >
-              Middle Word Game FAQ &amp; Winning Tips
-            </h2>
           </div>
 
-          <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
-            {/* High-Contrast Dark Forest Strategy Anchor Card */}
-            <div className="rounded-2xl bg-[#172D24] p-6 text-white shadow-sm lg:col-span-4">
-              <span className="text-[11px] font-bold uppercase tracking-widest text-[#E5A447]">
-                Play Smarter
-              </span>
-              <h3 className="mt-1.5 font-[family-name:var(--font-display)] text-2xl font-bold">
-                Quick Winning Strategy
+          <div className="max-w-[740px] space-y-10">
+            <div>
+              <h2
+                id="sec-mechanics"
+                className="font-[family-name:var(--font-display)] text-[30px] font-bold leading-tight tracking-tight text-[#172D24] sm:text-[38px]"
+              >
+                How alphabetical distance is calculated
+              </h2>
+              <p className="mt-4 text-base leading-[1.8] text-[#4A6359] sm:text-[17px]">
+                MiddleWordGame.win sorts its licensed <strong className="text-[#172D24]">SCOWL v1 dictionary</strong>{" "}
+                of <strong className="text-[#172D24]">79,576 lowercase English words</strong> in
+                strict ASCII alphabetical order—the same ordering used in print dictionaries. Every
+                word receives a fixed integer position from 0 to 79,575.
+              </p>
+              <p className="mt-4 text-base leading-[1.8] text-[#4A6359] sm:text-[17px]">
+                When you enter a guess, the engine compares your word&apos;s index against the
+                hidden word&apos;s index. The distance number is simply the exact difference between
+                those two positions. Because every word in the dictionary is fixed for version{" "}
+                <code>v1</code>, feedback is 100% objective—never randomized or influenced by fuzzy
+                word-embedding models.
+              </p>
+            </div>
+
+            <div className="border-t border-[#D5E1DA] pt-8">
+              <h3 className="font-[family-name:var(--font-display)] text-2xl font-bold text-[#172D24]">
+                Why the first differing letter narrows the search fastest
               </h3>
-              <ul className="mt-4 space-y-3.5 text-sm leading-relaxed text-white/85">
+              <p className="mt-3 text-base leading-[1.8] text-[#4A6359] sm:text-[17px]">
+                When two boundaries share an opening prefix—for example, <code>compact</code> and{" "}
+                <code>condition</code> both start with <code>co</code>—every valid candidate inside
+                that window begins with <code>co</code>. The real alphabetical space lives at the{" "}
+                <strong className="text-[#172D24]">third letter</strong> (between <code>m</code> and{" "}
+                <code>n</code>). Focusing immediately on the first letter where the two boundaries
+                diverge lets you visualize the true midpoint in seconds.
+              </p>
+            </div>
+
+            <div className="border-t border-[#D5E1DA] pt-8">
+              <h3 className="font-[family-name:var(--font-display)] text-2xl font-bold text-[#172D24]">
+                Three common mistakes beginners make
+              </h3>
+              <ul className="mt-4 space-y-4 text-base leading-[1.75] text-[#4A6359] sm:text-[17px]">
                 <li>
-                  <strong className="text-white">Split the middle first:</strong> Guessing near the
-                  alphabetical center cuts 200 candidates down to ~100 in a single turn.
+                  <strong className="text-[#172D24]">1. Guessing too close to one edge:</strong>{" "}
+                  Entering a word right next to the top or bottom boundary only eliminates a tiny
+                  sliver of candidates if you guess on the wrong side. Aiming near the middle cuts
+                  the board cleanly in half every single time.
                 </li>
                 <li>
-                  <strong className="text-white">Watch the distance jump:</strong> If your guess
-                  lands only 8 words away, lock onto the exact same prefix and test common roots and
-                  plurals.
+                  <strong className="text-[#172D24]">2. Ignoring short everyday words:</strong>{" "}
+                  Players often search for long, clever vocabulary while overlooking common
+                  4–6 letter words sitting right in the center of the prefix range. Our Daily and
+                  Classic answer pools deliberately prioritize familiar English words.
                 </li>
                 <li>
-                  <strong className="text-white">Save hints for tight windows:</strong> Word length
-                  and opening letters become decisive once fewer than 40 candidates remain.
+                  <strong className="text-[#172D24]">3. Burning hints on turn 1 or 2:</strong>{" "}
+                  Revealing word length when 200 words remain still leaves dozens of possibilities.
+                  Save your hints until fewer than 35 candidates remain, where knowing the exact
+                  length or opening letters practically hands you the answer.
                 </li>
               </ul>
-              <div className="mt-6 flex flex-col gap-2.5">
-                <Link
-                  href="/strategy"
-                  className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#E5A447] px-4 text-sm font-bold text-[#172D24] transition hover:brightness-105"
-                >
-                  Read Strategy Guide →
-                </Link>
-                <Link
-                  href="/solver"
-                  className="inline-flex min-h-11 items-center justify-center rounded-xl border border-white/30 px-4 text-xs font-bold text-white transition hover:bg-white/10"
-                >
-                  Practice in Word Solver →
-                </Link>
+            </div>
+
+            <div className="border-t border-[#D5E1DA] pt-8">
+              <h3 className="font-[family-name:var(--font-display)] text-2xl font-bold text-[#172D24]">
+                Middle Word Game vs. Wordle &amp; Contexto
+              </h3>
+              <p className="mt-3 text-base leading-[1.8] text-[#4A6359] sm:text-[17px]">
+                Fans of daily browser word games often pair Middle Word Game with Wordle or
+                Contexto because each exercises a completely different brain muscle. Wordle focuses
+                on fixed 5-letter spelling patterns, Contexto tests semantic topic associations, and{" "}
+                <strong className="text-[#172D24]">Middle Word Game</strong> turns the entire
+                English dictionary into a crisp binary-search deduction puzzle with zero guesswork
+                about how clues are scored.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* =========================================================
+          04 / STRATEGY — 4 Large-Type Practical Tips
+         ========================================================= */}
+      <section
+        aria-labelledby="sec-strategy"
+        className="border-t border-[#D5E1DA] bg-white py-16 sm:py-20"
+      >
+        <div className="mx-auto grid max-w-[1040px] grid-cols-1 gap-6 px-4 sm:px-6 lg:grid-cols-[210px_1fr] lg:gap-12">
+          <div className="pt-1.5">
+            <p className="font-mono text-xs font-bold uppercase tracking-[0.16em] text-[#267653]">
+              04 / Strategy —
+            </p>
+          </div>
+
+          <div className="max-w-[740px]">
+            <h2
+              id="sec-strategy"
+              className="font-[family-name:var(--font-display)] text-[30px] font-bold leading-tight tracking-tight text-[#172D24] sm:text-[38px]"
+            >
+              Tips for solving Middle Word Game faster
+            </h2>
+
+            <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2">
+              <div className="rounded-2xl border border-[#D5E1DA] bg-[#F3F6F4] p-6">
+                <h3 className="font-[family-name:var(--font-display)] text-lg font-bold text-[#172D24]">
+                  Compare the first differing letter
+                </h3>
+                <p className="mt-2 text-base leading-relaxed text-[#4A6359]">
+                  Ignore shared starting letters and split the alphabet strictly at the first
+                  position where the earlier and later boundaries differ.
+                </p>
+              </div>
+
+              <div className="rounded-2xl border border-[#D5E1DA] bg-[#F3F6F4] p-6">
+                <h3 className="font-[family-name:var(--font-display)] text-lg font-bold text-[#172D24]">
+                  Make wide midpoint guesses early
+                </h3>
+                <p className="mt-2 text-base leading-relaxed text-[#4A6359]">
+                  On turns 1–3, your goal is eliminating half the dictionary—not getting lucky. A
+                  250-word range collapses to ~15 words in just four clean splits.
+                </p>
+              </div>
+
+              <div className="rounded-2xl border border-[#D5E1DA] bg-[#F3F6F4] p-6">
+                <h3 className="font-[family-name:var(--font-display)] text-lg font-bold text-[#172D24]">
+                  Think common roots, not rare jargon
+                </h3>
+                <p className="mt-2 text-base leading-relaxed text-[#4A6359]">
+                  Once distance drops under 15 words, scan familiar everyday nouns, verbs, and
+                  adjectives on that prefix—not obscure dictionary trivia.
+                </p>
+              </div>
+
+              <div className="rounded-2xl border border-[#D5E1DA] bg-[#F3F6F4] p-6">
+                <h3 className="font-[family-name:var(--font-display)] text-lg font-bold text-[#172D24]">
+                  Watch dictionary cluster density
+                </h3>
+                <p className="mt-2 text-base leading-relaxed text-[#4A6359]">
+                  A single root word often brings plurals and verb forms (`-s`, `-ed`, `-ing`). If
+                  distance is 3 words away, check sibling forms of nearby root words first.
+                </p>
               </div>
             </div>
 
-            {/* Clean White FAQ Accordion */}
-            <div className="lg:col-span-8">
+            <div className="mt-7 flex flex-wrap gap-3">
+              <Link
+                href="/strategy"
+                className="inline-flex min-h-12 items-center rounded-xl bg-[#267653] px-6 text-sm font-bold text-white transition hover:bg-[#1D5D41]"
+              >
+                Read Full Strategy Guide →
+              </Link>
+              <Link
+                href="/solver"
+                className="inline-flex min-h-12 items-center rounded-xl border border-[#D5E1DA] bg-white px-5 text-sm font-bold text-[#172D24] transition hover:border-[#267653]"
+              >
+                Practice Midpoints in Solver →
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* =========================================================
+          05 / MODES & TOOLS — Clean Scannable Directory
+         ========================================================= */}
+      <section
+        aria-labelledby="sec-explore"
+        className="border-t border-[#D5E1DA] bg-[#F3F6F4] py-16 sm:py-20"
+      >
+        <div className="mx-auto grid max-w-[1040px] grid-cols-1 gap-6 px-4 sm:px-6 lg:grid-cols-[210px_1fr] lg:gap-12">
+          <div className="pt-1.5">
+            <p className="font-mono text-xs font-bold uppercase tracking-[0.16em] text-[#267653]">
+              05 / Explore —
+            </p>
+          </div>
+
+          <div className="max-w-[740px]">
+            <h2
+              id="sec-explore"
+              className="font-[family-name:var(--font-display)] text-[30px] font-bold leading-tight tracking-tight text-[#172D24] sm:text-[38px]"
+            >
+              Keep exploring Middle Word Game
+            </h2>
+            <p className="mt-3 text-base leading-relaxed text-[#4A6359] sm:text-[17px]">
+              Every mode and helper runs free in your browser with local progress saving and zero
+              downloads.
+            </p>
+
+            <div className="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-2">
+              {EXPLORE_MODES.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="group flex flex-col justify-between rounded-2xl border border-[#D5E1DA] bg-white p-5 transition hover:-translate-y-0.5 hover:border-[#267653] hover:shadow-xs"
+                >
+                  <div>
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#267653]">
+                      {item.tag}
+                    </span>
+                    <h3 className="mt-1 font-[family-name:var(--font-display)] text-lg font-bold text-[#172D24] group-hover:text-[#267653]">
+                      {item.title}
+                    </h3>
+                    <p className="mt-1.5 text-sm leading-relaxed text-[#4A6359]">
+                      {item.description}
+                    </p>
+                  </div>
+                  <span className="mt-4 text-xs font-bold text-[#267653]">Open →</span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* =========================================================
+          06 / FAQ — Spacious Single-Column Accordion
+         ========================================================= */}
+      <section
+        aria-labelledby="sec-faq"
+        className="border-t border-[#D5E1DA] bg-white py-16 sm:py-20"
+      >
+        <div className="mx-auto grid max-w-[1040px] grid-cols-1 gap-6 px-4 sm:px-6 lg:grid-cols-[210px_1fr] lg:gap-12">
+          <div className="pt-1.5">
+            <p className="font-mono text-xs font-bold uppercase tracking-[0.16em] text-[#267653]">
+              06 / FAQ —
+            </p>
+          </div>
+
+          <div className="max-w-[740px]">
+            <h2
+              id="sec-faq"
+              className="font-[family-name:var(--font-display)] text-[30px] font-bold leading-tight tracking-tight text-[#172D24] sm:text-[38px]"
+            >
+              Middle Word Game FAQ
+            </h2>
+            <p className="mt-3 text-base text-[#4A6359] sm:text-[17px]">
+              Answers to common questions about rules, dictionary distance, UTC daily resets,
+              archives, and friend challenges.
+            </p>
+
+            <div className="mt-6">
               <FaqAccordion items={HOME_FAQS} />
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* =========================================================
+          07 / THE CONVERSATION — Real KV Spoiler-Free Comments
+         ========================================================= */}
+      <section
+        aria-label="Player comments"
+        className="-mb-16 border-t border-[#D5E1DA] bg-[#F3F6F4] py-16 sm:py-20"
+      >
+        <div className="mx-auto grid max-w-[1040px] grid-cols-1 gap-6 px-4 sm:px-6 lg:grid-cols-[210px_1fr] lg:gap-12">
+          <div className="pt-1.5">
+            <p className="font-mono text-xs font-bold uppercase tracking-[0.16em] text-[#267653]">
+              07 / The Conversation —
+            </p>
+          </div>
+
+          <div className="max-w-[740px]">
+            <DailyCommentsSection />
           </div>
         </div>
       </section>

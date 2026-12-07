@@ -200,3 +200,23 @@ export function IconSearch(props: IconProps) {
     </svg>
   );
 }
+
+export function IconHeart(props: IconProps) {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.8} aria-hidden="true" {...props}>
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M10 16.5s-6-3.8-6-8.4A3.5 3.5 0 0110 5.6a3.5 3.5 0 016 2.5c0 4.6-6 8.4-6 8.4z"
+      />
+    </svg>
+  );
+}
+
+export function IconArrowRight(props: IconProps) {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={2.2} aria-hidden="true" {...props}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 10h11m0 0l-4-4m4 4l-4 4" />
+    </svg>
+  );
+}

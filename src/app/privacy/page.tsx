@@ -49,6 +49,12 @@ export default function PrivacyPolicyPage() {
               status—to deliver web pages, prevent abuse, and maintain security.
             </li>
             <li>
+              <strong className="text-[#172D24]">Optional Community Likes &amp; Comments:</strong> If
+              you click Like or submit an optional nickname and spoiler-free comment on the
+              homepage, that public comment and aggregated like counter are stored in Cloudflare
+              Workers KV. Please do not include personal information in comments.
+            </li>
+            <li>
               <strong className="text-[#172D24]">Emails You Send Us:</strong> If you email{" "}
               <code>hello@middlewordgame.win</code>, we
               receive your email address and message content solely to respond to your inquiry.
