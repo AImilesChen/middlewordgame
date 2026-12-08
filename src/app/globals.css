@@ -136,10 +136,12 @@ textarea {
   font-size: 16px;
 }
 
-/* Visible accessible focus ring */
-:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
+/* Visible accessible focus ring (layered so Tailwind focus:outline-none works on composite inputs) */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
 }
 
 @keyframes confetti-fall {

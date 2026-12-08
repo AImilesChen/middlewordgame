@@ -915,7 +915,7 @@ export function MiddleWordBoard({
                     placeholder="Guess the middle word"
                     aria-invalid={Boolean(errorMessage)}
                     aria-describedby={errorMessage ? "guess-error" : undefined}
-                    className="min-h-[52px] w-full flex-1 bg-transparent px-4 text-lg font-semibold text-[#172D24] placeholder:font-normal placeholder:text-[#6B8278] focus:outline-none sm:text-[19px]"
+                    className="min-h-[52px] w-full flex-1 bg-transparent px-4 text-lg font-semibold text-[#172D24] placeholder:font-normal placeholder:text-[#6B8278] focus:outline-none focus-visible:outline-none sm:text-[19px]"
                   />
                   <button
                     type="submit"
