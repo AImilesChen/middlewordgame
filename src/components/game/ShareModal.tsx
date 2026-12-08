@@ -5,8 +5,11 @@ import type { GameState, Puzzle } from "@/lib/types";
 import { isGameFinished } from "@/lib/game-engine";
 import {
   buildShareText,
+  copyShareCardImageToClipboard,
   copyToClipboard,
   downloadShareCardPng,
+  renderShareCardPngDataUrl,
+  shareScoreCardImageFile,
 } from "@/lib/share";
 import { trackEvent } from "@/lib/analytics";
 import {
@@ -25,17 +28,40 @@ interface ShareModalProps {
   puzzle: Puzzle;
 }
 
+type ShareTab = "card" | "link";
+
 export function ShareModal({ open, onClose, gameState, puzzle }: ShareModalProps) {
+  const finished = isGameFinished(gameState);
+
+  const [activeTab, setActiveTab] = useState<ShareTab>(finished ? "card" : "link");
+  const [cardPreviewUrl, setCardPreviewUrl] = useState<string | null>(null);
   const [copiedText, setCopiedText] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [copiedImage, setCopiedImage] = useState(false);
   const [savedCard, setSavedCard] = useState(false);
+  const [cardShareFeedback, setCardShareFeedback] = useState<string | null>(null);
   const [nativeSupported, setNativeSupported] = useState(false);
+  const [canCopyImage, setCanCopyImage] = useState(false);
 
   useEffect(() => {
     setNativeSupported(
       typeof navigator !== "undefined" && typeof navigator.share === "function"
     );
+    setCanCopyImage(
+      typeof navigator !== "undefined" &&
+        typeof ClipboardItem !== "undefined" &&
+        typeof navigator.clipboard?.write === "function"
+    );
   }, []);
+
+  // Reset active tab and regenerate fresh live preview whenever modal opens
+  useEffect(() => {
+    if (!open) return;
+    setActiveTab(finished ? "card" : "link");
+    setCardShareFeedback(null);
+    const dataUrl = renderShareCardPngDataUrl(gameState, puzzle);
+    setCardPreviewUrl(dataUrl);
+  }, [open, finished, gameState, puzzle]);
 
   useEffect(() => {
     if (!open) return;
@@ -48,7 +74,6 @@ export function ShareModal({ open, onClose, gameState, puzzle }: ShareModalProps
 
   if (!open) return null;
 
-  const finished = isGameFinished(gameState);
   const shareUrl =
     puzzle.mode === "unlimited"
       ? "https://middlewordgame.win/unlimited"
@@ -134,12 +159,45 @@ export function ShareModal({ open, onClose, gameState, puzzle }: ShareModalProps
     const ok = downloadShareCardPng(gameState, puzzle);
     if (ok) {
       setSavedCard(true);
+      setCardShareFeedback("PNG saved! Upload directly to Instagram, YouTube, or X.");
       trackEvent("share_success", { mode: puzzle.mode, method: "png_card" });
-      window.setTimeout(() => setSavedCard(false), 2200);
+      window.setTimeout(() => setSavedCard(false), 2400);
     }
   };
 
-  const handleNativeShare = async () => {
+  const handleCopyCardImage = async () => {
+    const ok = await copyShareCardImageToClipboard(gameState, puzzle);
+    if (ok) {
+      setCopiedImage(true);
+      setCardShareFeedback("Card image copied! Press Ctrl+V / Cmd+V to paste in any chat or post.");
+      trackEvent("share_success", { mode: puzzle.mode, method: "copy_png_card" });
+      window.setTimeout(() => setCopiedImage(false), 2400);
+    } else {
+      handleDownloadCard();
+    }
+  };
+
+  const handleShareCardNative = async () => {
+    setCardShareFeedback(null);
+    const outcome = await shareScoreCardImageFile(gameState, puzzle, shareTitle, shareText);
+    if (outcome === "shared") {
+      trackEvent("share_success", { mode: puzzle.mode, method: "webshare_file" });
+      setCardShareFeedback("Score card shared!");
+      return;
+    }
+    if (outcome === "cancelled") return;
+    // Desktop browsers that don't support file sharing: copy image to clipboard or download
+    const copied = await copyShareCardImageToClipboard(gameState, puzzle);
+    if (copied) {
+      setCopiedImage(true);
+      setCardShareFeedback("Direct file share isn't supported on this browser—card image copied to clipboard!");
+      window.setTimeout(() => setCopiedImage(false), 2800);
+    } else {
+      handleDownloadCard();
+    }
+  };
+
+  const handleNativeLinkShare = async () => {
     if (typeof navigator === "undefined" || typeof navigator.share !== "function") return;
     try {
       await navigator.share({ title: shareTitle, text: shareText, url: shareUrl });
@@ -159,7 +217,7 @@ export function ShareModal({ open, onClose, gameState, puzzle }: ShareModalProps
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border border-[#D5E1DA] bg-white p-5 shadow-xl sm:p-6">
+      <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-2xl border border-[#D5E1DA] bg-white p-5 shadow-xl sm:p-6">
         <div className="flex items-center justify-between gap-4 border-b border-[#E5EDE8] pb-3.5">
           <div>
             <h2
@@ -169,9 +227,7 @@ export function ShareModal({ open, onClose, gameState, puzzle }: ShareModalProps
               Share Middle Word Game
             </h2>
             <p className="mt-0.5 text-xs text-[#4A6359]">
-              {finished
-                ? "Spoiler-free score grid — safe to post anywhere"
-                : "Invite friends to play today's board"}
+              Choose to share your spoiler-free score card or a direct link
             </p>
           </div>
           <button
@@ -184,94 +240,182 @@ export function ShareModal({ open, onClose, gameState, puzzle }: ShareModalProps
           </button>
         </div>
 
-        {/* Share Text Preview */}
-        <div className="mt-4 rounded-xl border border-[#D5E1DA] bg-[#F3F6F4] p-3.5">
-          <pre className="whitespace-pre-wrap font-mono text-xs leading-relaxed text-[#172D24]">
-            {shareText}
-          </pre>
+        {/* Mode Switcher: Share Card (Image) vs Share Link & Text */}
+        <div
+          className="mt-4 grid grid-cols-2 gap-1.5 rounded-xl border border-[#D5E1DA] bg-[#F3F6F4] p-1"
+          role="tablist"
+          aria-label="Choose share format"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "card"}
+            onClick={() => setActiveTab("card")}
+            className={`min-h-10 rounded-lg px-3 text-xs font-bold transition ${
+              activeTab === "card"
+                ? "bg-white text-[#172D24] shadow-xs"
+                : "text-[#4A6359] hover:text-[#172D24]"
+            }`}
+          >
+            {finished ? "Score Card (Image)" : "Puzzle Card (Image)"}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "link"}
+            onClick={() => setActiveTab("link")}
+            className={`min-h-10 rounded-lg px-3 text-xs font-bold transition ${
+              activeTab === "link"
+                ? "bg-white text-[#172D24] shadow-xs"
+                : "text-[#4A6359] hover:text-[#172D24]"
+            }`}
+          >
+            Link &amp; Text
+          </button>
         </div>
 
-        {/* Direct Social & Forum Buttons */}
-        <div className="mt-4">
-          <p className="text-xs font-bold uppercase tracking-wider text-[#4A6359]">
-            Share to Social &amp; Forums
-          </p>
-          <div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {socialChannels.map((ch) => (
-              <a
-                key={ch.name}
-                href={ch.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() =>
-                  trackEvent("share_click", { mode: puzzle.mode, channel: ch.name })
-                }
-                className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-xs font-bold transition ${ch.bg}`}
-              >
-                <span className="font-mono text-xs font-extrabold">{ch.badge}</span>
-                <span>{ch.name}</span>
-              </a>
-            ))}
+        {activeTab === "card" ? (
+          <div className="mt-4 space-y-3.5" role="tabpanel">
+            {/* Live Score / Invite Card PNG Preview */}
+            <div className="rounded-2xl border border-[#D5E1DA] bg-[#F3F6F4] p-3 text-center">
+              {cardPreviewUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={cardPreviewUrl}
+                  alt={finished ? "Spoiler-free Middle Word Game score card" : "Middle Word Game invite card"}
+                  className="mx-auto aspect-square w-full max-w-[270px] rounded-xl shadow-sm"
+                />
+              ) : (
+                <div className="flex aspect-square w-full max-w-[270px] mx-auto items-center justify-center rounded-xl bg-white text-xs text-[#4A6359]">
+                  Generating card preview…
+                </div>
+              )}
+            </div>
+
+            {cardShareFeedback ? (
+              <p className="rounded-xl bg-[#E8F5EE] px-3.5 py-2 text-center text-xs font-semibold text-[#267653]">
+                {cardShareFeedback}
+              </p>
+            ) : null}
+
+            {/* Primary Card Share Actions */}
+            <div className="space-y-2">
+              {nativeSupported ? (
+                <button
+                  type="button"
+                  onClick={handleShareCardNative}
+                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#267653] px-4 text-sm font-bold text-white transition hover:bg-[#1D5D41]"
+                >
+                  <IconShare className="h-4 w-4" />
+                  <span>Share Card Image</span>
+                </button>
+              ) : null}
+
+              <div className={`grid gap-2 ${canCopyImage ? "grid-cols-2" : "grid-cols-1"}`}>
+                <button
+                  type="button"
+                  onClick={handleDownloadCard}
+                  className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-bold transition ${
+                    nativeSupported
+                      ? "border border-[#D5E1DA] bg-white text-[#172D24] hover:border-[#267653]"
+                      : "bg-[#267653] text-white hover:bg-[#1D5D41]"
+                  }`}
+                >
+                  {savedCard ? <IconCheck className="h-4 w-4" /> : <IconDownload className="h-4 w-4" />}
+                  <span>{savedCard ? "PNG Saved!" : "Download PNG"}</span>
+                </button>
+
+                {canCopyImage ? (
+                  <button
+                    type="button"
+                    onClick={handleCopyCardImage}
+                    className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-[#D5E1DA] bg-white px-3 text-xs font-bold text-[#172D24] transition hover:border-[#267653]"
+                  >
+                    {copiedImage ? (
+                      <IconCheck className="h-4 w-4 text-[#267653]" />
+                    ) : (
+                      <IconCopy className="h-4 w-4" />
+                    )}
+                    <span>{copiedImage ? "Image Copied!" : "Copy Card Image"}</span>
+                  </button>
+                ) : null}
+              </div>
+
+              <p className="text-center text-[11px] text-[#4A6359]">
+                1080×1080 spoiler-free PNG — ready for Instagram, YouTube, X, Discord &amp; WeChat.
+              </p>
+            </div>
           </div>
-        </div>
+        ) : (
+          <div className="mt-4" role="tabpanel">
+            {/* Share Text & Link Preview */}
+            <div className="rounded-xl border border-[#D5E1DA] bg-[#F3F6F4] p-3.5">
+              <pre className="whitespace-pre-wrap font-mono text-xs leading-relaxed text-[#172D24]">
+                {shareText}
+              </pre>
+            </div>
 
-        {/* Copy & Visual Card for Instagram / YouTube / TikTok / Discord */}
-        <div className="mt-5 border-t border-[#E5EDE8] pt-4">
-          <p className="text-xs font-bold uppercase tracking-wider text-[#4A6359]">
-            For Instagram, YouTube, TikTok &amp; Discord
-          </p>
-          <div className="mt-2.5 space-y-2">
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={handleCopyText}
-                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-[#267653] px-3 text-xs font-bold text-white transition hover:bg-[#1D5D41]"
-              >
-                {copiedText ? <IconCheck className="h-4 w-4" /> : <IconCopy className="h-4 w-4" />}
-                <span>{copiedText ? "Text Copied!" : "Copy Share Text"}</span>
-              </button>
-
+            {/* Quick Copy Link & Copy Text */}
+            <div className="mt-3 grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={handleCopyLink}
+                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-[#267653] px-3 text-xs font-bold text-white transition hover:bg-[#1D5D41]"
+              >
+                {copiedLink ? <IconCheck className="h-4 w-4" /> : <IconLink className="h-4 w-4" />}
+                <span>{copiedLink ? "Link Copied!" : "Copy Link"}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleCopyText}
                 className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-[#D5E1DA] bg-white px-3 text-xs font-bold text-[#172D24] transition hover:border-[#267653]"
               >
-                {copiedLink ? (
+                {copiedText ? (
                   <IconCheck className="h-4 w-4 text-[#267653]" />
                 ) : (
-                  <IconLink className="h-4 w-4" />
+                  <IconCopy className="h-4 w-4" />
                 )}
-                <span>{copiedLink ? "Link Copied!" : "Copy Link"}</span>
+                <span>{copiedText ? "Text Copied!" : "Copy Score Text"}</span>
               </button>
             </div>
 
-            {finished ? (
-              <button
-                type="button"
-                onClick={handleDownloadCard}
-                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-[#E5A447] bg-[#FEF5E7] px-4 text-xs font-bold text-[#7A4B08] transition hover:bg-[#FDEBC8]"
-              >
-                {savedCard ? <IconCheck className="h-4 w-4" /> : <IconDownload className="h-4 w-4" />}
-                <span>
-                  {savedCard
-                    ? "Score Card PNG Saved!"
-                    : "Download Score Card PNG (for Instagram / YouTube)"}
-                </span>
-              </button>
-            ) : null}
+            {/* Direct Social & Forum Buttons */}
+            <div className="mt-4">
+              <p className="text-xs font-bold uppercase tracking-wider text-[#4A6359]">
+                Share Link to Social &amp; Forums
+              </p>
+              <div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {socialChannels.map((ch) => (
+                  <a
+                    key={ch.name}
+                    href={ch.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() =>
+                      trackEvent("share_click", { mode: puzzle.mode, channel: ch.name })
+                    }
+                    className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-xs font-bold transition ${ch.bg}`}
+                  >
+                    <span className="font-mono text-xs font-extrabold">{ch.badge}</span>
+                    <span>{ch.name}</span>
+                  </a>
+                ))}
+              </div>
+            </div>
 
             {nativeSupported ? (
               <button
                 type="button"
-                onClick={handleNativeShare}
-                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-[#D5E1DA] bg-[#F3F6F4] px-4 text-xs font-bold text-[#172D24] transition hover:border-[#267653]"
+                onClick={handleNativeLinkShare}
+                className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-[#D5E1DA] bg-[#F3F6F4] px-4 text-xs font-bold text-[#172D24] transition hover:border-[#267653]"
               >
                 <IconShare className="h-4 w-4" />
                 <span>More Apps (System Share)</span>
               </button>
             ) : null}
           </div>
-        </div>
+        )}
       </div>
     </div>
   );
