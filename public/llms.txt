@@ -1,10 +1,10 @@
 # Middle Word Game (MiddleWordGame.win)
 
-> Middle Word Game is a free, browser-based English alphabetical word-guessing game. Players guess the hidden everyday English word strictly between two A–Z boundary words using exact dictionary distance and direction feedback—no downloads, no sign-up, and no paywalls.
+> Middle Word Game is a free, browser-based English alphabetical word-guessing game. Players guess the hidden everyday English word strictly between two A-Z boundary words using exact dictionary distance and direction feedback - no downloads, no sign-up, and no paywalls.
 
 ## Key Facts
 
-- **Core Mechanic**: Unlike Wordle (fixed 5-letter positional clues) or Contexto (AI semantic similarity), Middle Word Game allows any valid English word length and runs on 100% deterministic A–Z alphabetical binary search. Each valid guess tightens either the Earlier Boundary or Later Boundary and reveals the exact dictionary step distance to the hidden word.
+- **Core Mechanic**: Unlike Wordle (fixed 5-letter positional clues) or Contexto (AI semantic similarity), Middle Word Game allows any valid English word length and runs on 100% deterministic A-Z alphabetical binary search. Each valid guess tightens either the Earlier Boundary or Later Boundary and reveals the exact dictionary step distance to the hidden word.
 - **Dictionary & Fairness**: Powered by a frozen, versioned `v1` English dictionary of 79,576 valid lowercase guess words compiled from open-source SCOWL (`wordlist-english`), paired with curated everyday English answer pools. Invalid, duplicate, or out-of-range guesses never cost a turn.
 - **Global Daily Schedule**: One shared Daily Middle Word unlocks worldwide at 00:00 UTC every day from a frozen 365-day calendar. Separate local stats buckets track Daily, Unlimited, Archive, and Time Attack without cross-contaminating streaks.
 - **Independent Site Notice**: MiddleWordGame.win is an independent puzzle website and is not affiliated with, endorsed by, or connected to PZL or any third-party Middle Word game. Daily puzzles and answers on this site are original to MiddleWordGame.win.
@@ -12,10 +12,10 @@
 
 ## Play Modes
 
-- [Daily Middle Word](https://middlewordgame.win/): Today's shared 00:00 UTC puzzle (100–300 word window, 10 guesses, 2 optional hints, streak tracking, and spoiler-free 1080×1080 PNG score cards).
+- [Daily Middle Word](https://middlewordgame.win/): Today's shared 00:00 UTC puzzle (100-300 word window, 10 guesses, 2 optional hints, streak tracking, and spoiler-free 1080x1080 PNG score cards).
 - [Middle Word Unlimited](https://middlewordgame.win/unlimited): Endless browser play across Easy, Classic, and Hard difficulty tiers.
-- [Easy Mode](https://middlewordgame.win/easy): Beginner-friendly 30–80 word corridors with 12 guesses and 3 progressive hints.
-- [Hard Mode](https://middlewordgame.win/hard): Expert 500–1,500 word corridors with 10 guesses and 0 hints.
+- [Easy Mode](https://middlewordgame.win/easy): Beginner-friendly 30-80 word corridors with 12 guesses and 3 progressive hints.
+- [Hard Mode](https://middlewordgame.win/hard): Expert 500-1,500 word corridors with 10 guesses and 0 hints.
 - [Time Attack](https://middlewordgame.win/timed): Fast-paced 60s, 120s, or 180s countdown mode on Classic word ranges.
 - [Daily Archive](https://middlewordgame.win/archive): Browse and replay previously published UTC daily puzzles with separate archive stats.
 - [Friend Challenge](https://middlewordgame.win/challenge): Play a seeded Easy, Classic, or Hard board and share a spoiler-free 1v1 challenge link.
