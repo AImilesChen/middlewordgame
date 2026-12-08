@@ -86,184 +86,231 @@ export default function UnlimitedPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(FAQ_JSON_LD) }}
       />
 
-      {/* Above-the-fold Unlimited Game Board */}
-      <section className="mx-auto max-w-[1120px] px-4 pt-6 sm:px-6 sm:pt-8">
-        <div className="mx-auto max-w-[600px] text-center">
-          <h1 className="font-[family-name:var(--font-display)] text-[28px] font-bold leading-tight tracking-tight text-[#172D24] sm:text-[38px]">
-            Middle Word Unlimited
-          </h1>
-          <p className="mt-1.5 text-sm text-[#4A6359] sm:text-base">
-            Play endless Middle Word Game puzzles on Easy, Classic, or Hard—zero daily wait,
-            instant new rounds, and separate local streak tracking.
-          </p>
-        </div>
+      {/* ABOVE-THE-FOLD: Flush-left Editorial Masthead + Spacious Unlimited Stage */}
+      <section className="bg-white pb-10 pt-5 sm:pb-12 sm:pt-7">
+        <div className="mx-auto max-w-[1040px] px-4 sm:px-6">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-4 sm:mb-6">
+            <div>
+              <h1 className="font-[family-name:var(--font-display)] text-[36px] font-bold leading-[1.05] tracking-tight text-[#172D24] sm:text-[46px]">
+                Middle Word Unlimited<span className="text-[#267653]">.</span>
+              </h1>
+              <p className="mt-1.5 text-sm text-[#4A6359] sm:text-base">
+                Endless puzzles across Easy, Classic, and Hard—zero daily wait and separate streak
+                tracking.
+              </p>
+            </div>
 
-        <div className="mt-5">
+            <div className="hidden h-20 w-20 shrink-0 flex-col items-center justify-center rounded-full border-2 border-dashed border-[#D5E1DA] bg-[#F3F6F4] text-center sm:flex">
+              <span className="text-[8px] font-bold uppercase tracking-widest text-[#4A6359]">
+                Endless
+              </span>
+              <span className="font-[family-name:var(--font-display)] text-xl font-bold leading-none text-[#267653]">
+                3
+              </span>
+              <span className="mt-0.5 text-[9px] font-semibold leading-tight text-[#4A6359]">
+                tiers
+              </span>
+            </div>
+          </div>
+
           <MiddleWordBoard mode="unlimited" />
         </div>
+      </section>
 
-        {/* Compact Trust & Mode Strip */}
-        <div className="mx-auto mt-6 max-w-[740px] rounded-2xl border border-[#E5EDE8] bg-[#F3F6F4] px-4 py-3.5 text-center">
-          <p className="text-xs font-semibold tracking-wide text-[#4A6359]">
-            Endless Rounds · 3 Difficulty Tiers · 50-Word Repeat Avoidance · Separate Local Stats
-          </p>
-          <div className="mt-2.5 flex flex-wrap items-center justify-center gap-1.5">
-            {[
-              { href: "/", label: "Daily Challenge" },
-              { href: "/easy", label: "Easy Mode" },
-              { href: "/hard", label: "Hard Mode" },
-              { href: "/timed", label: "Time Attack" },
-              { href: "/archive", label: "Daily Archive" },
-              { href: "/challenge", label: "Friend Challenge" },
-              { href: "/solver", label: "Word Solver" },
-            ].map((pill) => (
-              <Link
-                key={pill.href}
-                href={pill.href}
-                className="inline-flex min-h-8 items-center rounded-lg border border-[#D5E1DA] bg-white px-3 text-xs font-semibold text-[#172D24] transition hover:border-[#267653] hover:text-[#267653]"
-              >
-                {pill.label}
-              </Link>
-            ))}
+      {/* 01 / DIFFICULTY TIERS */}
+      <section
+        aria-labelledby="sec-tiers"
+        className="border-t border-[#D5E1DA] bg-[#F3F6F4] py-16 sm:py-20"
+      >
+        <div className="mx-auto grid max-w-[1040px] grid-cols-1 gap-6 px-4 sm:px-6 lg:grid-cols-[210px_1fr] lg:gap-12">
+          <div className="pt-1.5">
+            <p className="font-mono text-xs font-bold uppercase tracking-[0.16em] text-[#267653]">
+              01 / Difficulty Tiers —
+            </p>
+          </div>
+
+          <div className="max-w-[740px]">
+            <h2
+              id="sec-tiers"
+              className="font-[family-name:var(--font-display)] text-[30px] font-bold leading-tight tracking-tight text-[#172D24] sm:text-[38px]"
+            >
+              Three difficulty levels, zero wait between rounds.
+            </h2>
+            <p className="mt-4 text-base leading-relaxed text-[#4A6359] sm:text-[17px]">
+              Every <strong className="text-[#172D24]">Middle Word Unlimited</strong> round
+              generates a validated English puzzle from our 79,576-word dictionary and automatically
+              excludes your last 50 played targets so practice never feels repetitive.
+            </p>
+
+            <div className="mt-7 overflow-x-auto rounded-2xl border border-[#D5E1DA] bg-white shadow-xs">
+              <table className="w-full min-w-[540px] border-collapse text-left text-sm sm:text-[15px]">
+                <thead>
+                  <tr className="border-b border-[#D5E1DA] bg-[#F3F6F4]/70 text-xs font-bold uppercase tracking-wider text-[#172D24]">
+                    <th className="px-4 py-3.5">Difficulty</th>
+                    <th className="px-4 py-3.5">Starting Window</th>
+                    <th className="px-4 py-3.5">Guesses</th>
+                    <th className="px-4 py-3.5">Free Hints</th>
+                    <th className="px-4 py-3.5">Vocabulary Pool</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E5EDE8]">
+                  {(["easy", "classic", "hard"] as const).map((key) => {
+                    const cfg = DIFFICULTY_CONFIGS[key];
+                    const tierHref =
+                      key === "easy" ? "/easy" : key === "hard" ? "/hard" : "/unlimited";
+                    return (
+                      <tr key={key} className="text-[#172D24] transition hover:bg-[#F3F6F4]/50">
+                        <td className="px-4 py-4 font-bold">
+                          <Link
+                            href={tierHref}
+                            className="text-[#267653] underline-offset-4 hover:underline"
+                          >
+                            {cfg.label}
+                          </Link>
+                        </td>
+                        <td className="px-4 py-4 font-mono text-xs font-semibold tabular-nums sm:text-sm">
+                          {cfg.minCandidates}–{cfg.maxCandidates} words
+                        </td>
+                        <td className="px-4 py-4 tabular-nums text-[#4A6359]">
+                          {cfg.maxGuesses}
+                        </td>
+                        <td className="px-4 py-4 tabular-nums text-[#4A6359]">
+                          {cfg.maxHints === 0 ? "0 (No hints)" : `${cfg.maxHints} hints`}
+                        </td>
+                        <td className="px-4 py-4 text-[#4A6359]">{cfg.poolDescription}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Difficulty Comparison Table */}
-      <section className="mt-14 border-y border-[#E5EDE8] bg-[#F3F6F4] py-12 sm:py-14">
-        <div className="mx-auto max-w-[1120px] px-4 sm:px-6">
-          <div className="max-w-2xl">
-            <span className="text-xs font-bold uppercase tracking-widest text-[#267653]">
-              Three Difficulty Tiers
-            </span>
-            <h2 className="mt-1.5 font-[family-name:var(--font-display)] text-2xl font-bold text-[#172D24] sm:text-3xl">
-              Choose Your Middle Word Unlimited Difficulty
-            </h2>
-            <p className="mt-2 text-sm leading-relaxed text-[#4A6359] sm:text-base">
-              Every Middle Word Unlimited round generates a validated English puzzle from our
-              79,576-word dictionary and automatically avoids your last 50 played targets.
+      {/* 02 / WHY PLAY UNLIMITED */}
+      <section
+        aria-labelledby="sec-why-unlimited"
+        className="border-t border-[#D5E1DA] bg-white py-16 sm:py-20"
+      >
+        <div className="mx-auto grid max-w-[1040px] grid-cols-1 gap-6 px-4 sm:px-6 lg:grid-cols-[210px_1fr] lg:gap-12">
+          <div className="pt-1.5">
+            <p className="font-mono text-xs font-bold uppercase tracking-[0.16em] text-[#267653]">
+              02 / Why Unlimited —
             </p>
           </div>
 
-          <div className="mt-6 overflow-x-auto rounded-2xl border border-[#D5E1DA] bg-white">
-            <table className="w-full min-w-[560px] border-collapse text-left text-sm">
-              <thead>
-                <tr className="border-b border-[#D5E1DA] bg-[#F3F6F4]/70 text-xs font-bold uppercase tracking-wider text-[#172D24]">
-                  <th className="px-4 py-3.5">Difficulty</th>
-                  <th className="px-4 py-3.5">Starting Window</th>
-                  <th className="px-4 py-3.5">Guesses</th>
-                  <th className="px-4 py-3.5">Free Hints</th>
-                  <th className="px-4 py-3.5">Answer Vocabulary</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#E5EDE8]">
-                {(["easy", "classic", "hard"] as const).map((key) => {
-                  const cfg = DIFFICULTY_CONFIGS[key];
-                  const tierHref =
-                    key === "easy" ? "/easy" : key === "hard" ? "/hard" : "/unlimited";
-                  return (
-                    <tr key={key} className="text-[#172D24] transition hover:bg-[#F3F6F4]/50">
-                      <td className="px-4 py-3.5 font-bold">
-                        <Link
-                          href={tierHref}
-                          className="text-[#267653] underline-offset-4 hover:underline"
-                        >
-                          {cfg.label}
-                        </Link>
-                      </td>
-                      <td className="px-4 py-3.5 font-mono text-xs font-semibold tabular-nums">
-                        {cfg.minCandidates}–{cfg.maxCandidates} words
-                      </td>
-                      <td className="px-4 py-3.5 tabular-nums text-[#4A6359]">
-                        {cfg.maxGuesses} guesses
-                      </td>
-                      <td className="px-4 py-3.5 tabular-nums text-[#4A6359]">
-                        {cfg.maxHints === 0 ? "0 (No hints)" : `${cfg.maxHints} hints`}
-                      </td>
-                      <td className="px-4 py-3.5 text-[#4A6359]">{cfg.poolDescription}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+          <div className="max-w-[740px]">
+            <h2
+              id="sec-why-unlimited"
+              className="font-[family-name:var(--font-display)] text-[30px] font-bold leading-tight tracking-tight text-[#172D24] sm:text-[38px]"
+            >
+              Sharpen your alphabetical instincts without waiting for midnight.
+            </h2>
+            <p className="mt-4 text-base leading-relaxed text-[#4A6359] sm:text-[17px]">
+              The Daily Middle Word Game resets once every 24 hours at 00:00 UTC so players
+              worldwide share one fair board. When you want to practice binary-search splits back to
+              back, <strong className="text-[#172D24]">Middle Word Unlimited</strong> uses the exact
+              same dictionary engine, distance rules, and typo protection—with zero cooldown.
+            </p>
+
+            <div className="mt-7 space-y-5">
+              <div className="rounded-2xl border border-[#D5E1DA] bg-[#F3F6F4] p-5 sm:p-6">
+                <h3 className="font-[family-name:var(--font-display)] text-lg font-bold text-[#172D24]">
+                  50-word repeat avoidance
+                </h3>
+                <p className="mt-1.5 text-base leading-relaxed text-[#4A6359]">
+                  Every new Unlimited board checks your 50 most recent solved words in local storage
+                  and excludes them automatically so consecutive sessions stay fresh.
+                </p>
+              </div>
+
+              <div className="rounded-2xl border border-[#D5E1DA] bg-[#F3F6F4] p-5 sm:p-6">
+                <h3 className="font-[family-name:var(--font-display)] text-lg font-bold text-[#172D24]">
+                  Independent streaks &amp; stats
+                </h3>
+                <p className="mt-1.5 text-base leading-relaxed text-[#4A6359]">
+                  Your Unlimited win rate, streak, and fastest solves are tracked separately from{" "}
+                  <Link href="/" className="font-semibold text-[#267653] underline underline-offset-4">
+                    Today&apos;s Daily Challenge
+                  </Link>{" "}
+                  and{" "}
+                  <Link
+                    href="/archive"
+                    className="font-semibold text-[#267653] underline underline-offset-4"
+                  >
+                    Daily Archive
+                  </Link>
+                  —experiment freely without risking your daily streak.
+                </p>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Asymmetric Editorial Section: Why Play Unlimited + Tier Tips */}
-      <section className="mx-auto mt-14 max-w-[1120px] px-4 sm:px-6">
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <div className="rounded-2xl border border-[#D5E1DA] bg-white p-6 sm:p-7 lg:col-span-7">
-            <span className="text-xs font-bold uppercase tracking-widest text-[#1D5694]">
-              Why Play Endless Mode
-            </span>
-            <h2 className="mt-1.5 font-[family-name:var(--font-display)] text-2xl font-bold text-[#172D24]">
-              Master the Middle Word Game Without Waiting for Midnight
-            </h2>
-            <p className="mt-3 text-sm leading-relaxed text-[#4A6359] sm:text-base">
-              The Daily Middle Word Game resets once every 24 hours at 00:00 UTC, which is great for
-              comparing scores with friends—but when you want to sharpen your alphabetical instincts,
-              one board a day is never enough. <strong className="text-[#172D24]">Middle Word Unlimited</strong>{" "}
-              gives you instant, back-to-back puzzles using the exact same dictionary engine,
-              distance rules, and error protection.
+      {/* 03 / TIER PLAYBOOK */}
+      <section
+        aria-labelledby="sec-playbook"
+        className="border-t border-[#D5E1DA] bg-[#F3F6F4] py-16 sm:py-20"
+      >
+        <div className="mx-auto grid max-w-[1040px] grid-cols-1 gap-6 px-4 sm:px-6 lg:grid-cols-[210px_1fr] lg:gap-12">
+          <div className="pt-1.5">
+            <p className="font-mono text-xs font-bold uppercase tracking-[0.16em] text-[#267653]">
+              03 / Tier Playbook —
             </p>
-            <ul className="mt-4 space-y-2.5 text-sm leading-relaxed text-[#4A6359]">
-              <li>
-                <strong className="text-[#172D24]">Smart repeat avoidance:</strong> New Unlimited
-                boards filter out your 50 most recent hidden words so back-to-back sessions stay
-                varied.
-              </li>
-              <li>
-                <strong className="text-[#172D24]">Independent stats &amp; streaks:</strong> Track
-                your Unlimited win rate, average guesses, and fastest solve time per difficulty in
-                the Stats panel without risking your Daily Challenge streak.
-              </li>
-              <li>
-                <strong className="text-[#172D24]">Seamless mode switching:</strong> Leave an
-                in-progress Unlimited board anytime to play{" "}
-                <Link href="/" className="font-semibold text-[#267653] underline">
-                  Today&apos;s Daily Middle Word Game
-                </Link>{" "}
-                or{" "}
-                <Link href="/timed" className="font-semibold text-[#267653] underline">
-                  Time Attack
-                </Link>
-                —your board and timer restore right where you left off.
-              </li>
-            </ul>
           </div>
 
-          <div className="rounded-2xl border border-[#D5E1DA] bg-[#F3F6F4] p-6 sm:p-7 lg:col-span-5">
-            <span className="text-xs font-bold uppercase tracking-widest text-[#267653]">
-              Practice Routine
-            </span>
-            <h2 className="mt-1.5 font-[family-name:var(--font-display)] text-2xl font-bold text-[#172D24]">
-              Unlimited Tips by Tier
+          <div className="max-w-[740px]">
+            <h2
+              id="sec-playbook"
+              className="font-[family-name:var(--font-display)] text-[30px] font-bold leading-tight tracking-tight text-[#172D24] sm:text-[38px]"
+            >
+              How to train across Easy, Classic, and Hard.
             </h2>
-            <dl className="mt-4 space-y-3.5 text-sm leading-relaxed text-[#4A6359]">
-              <div>
-                <dt className="font-bold text-[#172D24]">Easy (Warm-Up)</dt>
-                <dd className="mt-0.5">
-                  Try solving without clicking any hints. Aim for 3–5 guesses by picking everyday
-                  midpoint words right between the boundaries.
+
+            <dl className="mt-6 space-y-6">
+              <div className="border-l-2 border-[#267653] pl-5">
+                <dt className="font-[family-name:var(--font-display)] text-lg font-bold text-[#172D24]">
+                  Easy — Warm-Up (30–80 words)
+                </dt>
+                <dd className="mt-1.5 text-base leading-relaxed text-[#4A6359]">
+                  Try solving without clicking hints. Two centered guesses usually drop the corridor
+                  below 10 words, letting you finish in 4–5 turns.
                 </dd>
               </div>
-              <div>
-                <dt className="font-bold text-[#172D24]">Classic (Daily Trainer)</dt>
-                <dd className="mt-0.5">
-                  Matches the exact 100–300 word window of the Daily Middle Word Game. Focus on
-                  reading dictionary distance jumps after guess 2.
+
+              <div className="border-l-2 border-[#387AC1] pl-5">
+                <dt className="font-[family-name:var(--font-display)] text-lg font-bold text-[#172D24]">
+                  Classic — Daily Trainer (100–300 words)
+                </dt>
+                <dd className="mt-1.5 text-base leading-relaxed text-[#4A6359]">
+                  Matches the exact rules of the Daily Middle Word Game. Focus on reading dictionary
+                  distance jumps after guess 2 to lock onto the right prefix early.
                 </dd>
               </div>
-              <div>
-                <dt className="font-bold text-[#172D24]">Hard (Binary-Search Challenge)</dt>
-                <dd className="mt-0.5">
+
+              <div className="border-l-2 border-[#E5A447] pl-5">
+                <dt className="font-[family-name:var(--font-display)] text-lg font-bold text-[#172D24]">
+                  Hard — Binary-Search Test (500–1,500 words, 0 hints)
+                </dt>
+                <dd className="mt-1.5 text-base leading-relaxed text-[#4A6359]">
                   With up to 1,500 candidates and zero hints, disciplined midpoint splits are
-                  essential. Pair tricky boards with our{" "}
-                  <Link href="/strategy" className="font-semibold text-[#267653] underline">
+                  essential. Pair tough sessions with our{" "}
+                  <Link
+                    href="/strategy"
+                    className="font-semibold text-[#267653] underline underline-offset-4"
+                  >
                     Strategy Guide
                   </Link>{" "}
-                  to improve your win rate.
+                  or{" "}
+                  <Link
+                    href="/solver"
+                    className="font-semibold text-[#267653] underline underline-offset-4"
+                  >
+                    Word Solver
+                  </Link>{" "}
+                  to calibrate your splits.
                 </dd>
               </div>
             </dl>
@@ -271,23 +318,33 @@ export default function UnlimitedPage() {
         </div>
       </section>
 
-      {/* Unlimited FAQ */}
-      <section className="mx-auto mt-14 max-w-[1120px] px-4 sm:px-6">
-        <div className="max-w-3xl">
-          <h2 className="font-[family-name:var(--font-display)] text-2xl font-bold text-[#172D24]">
-            Middle Word Unlimited FAQ
-          </h2>
-          <p className="mt-1.5 text-sm text-[#4A6359]">
-            Common questions about unlimited rounds, difficulty ranges, and streak tracking in the
-            Middle Word Game.
-          </p>
-          <div className="mt-4">
-            <FaqAccordion items={UNLIMITED_FAQS} />
+      {/* 04 / FAQ */}
+      <section
+        aria-labelledby="sec-unlimited-faq"
+        className="border-t border-[#D5E1DA] bg-white py-16 sm:py-20"
+      >
+        <div className="mx-auto grid max-w-[1040px] grid-cols-1 gap-6 px-4 sm:px-6 lg:grid-cols-[210px_1fr] lg:gap-12">
+          <div className="pt-1.5">
+            <p className="font-mono text-xs font-bold uppercase tracking-[0.16em] text-[#267653]">
+              04 / FAQ —
+            </p>
+          </div>
+
+          <div className="max-w-[740px]">
+            <h2
+              id="sec-unlimited-faq"
+              className="font-[family-name:var(--font-display)] text-[30px] font-bold leading-tight tracking-tight text-[#172D24] sm:text-[38px]"
+            >
+              Unlimited mode questions, answered.
+            </h2>
+            <div className="mt-6">
+              <FaqAccordion items={UNLIMITED_FAQS} />
+            </div>
           </div>
         </div>
       </section>
 
-      <ExploreMoreSection currentPath="/unlimited" />
+      <ExploreMoreSection currentPath="/unlimited" tone="surface" />
     </>
   );
 }

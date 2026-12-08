@@ -56,7 +56,7 @@ const FAQ_JSON_LD = {
 
 export default function ChallengePage() {
   return (
-    <div className="pb-6">
+    <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(BREADCRUMB_JSON_LD) }}
@@ -66,21 +66,36 @@ export default function ChallengePage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(FAQ_JSON_LD) }}
       />
 
-      <section className="mx-auto max-w-[1120px] px-4 pt-6 sm:px-6 sm:pt-8">
-        <div className="mx-auto max-w-[680px] text-center">
-          <h1 className="font-[family-name:var(--font-display)] text-[28px] font-bold leading-tight tracking-tight text-[#172D24] sm:text-[38px]">
-            Middle Word Friend Challenge
-          </h1>
-          <p className="mt-2 text-base text-[#4A6359]">
-            Play a seeded Middle Word Game puzzle and share a spoiler-free Friend Challenge link so
-            friends face the exact same word and boundaries—no accounts or live rooms required.
-          </p>
-        </div>
+      {/* ABOVE-THE-FOLD: Flush-left Editorial Masthead + Challenge Stage */}
+      <section className="bg-white pb-10 pt-5 sm:pb-12 sm:pt-7">
+        <div className="mx-auto max-w-[1040px] px-4 sm:px-6">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-4 sm:mb-6">
+            <div>
+              <h1 className="font-[family-name:var(--font-display)] text-[36px] font-bold leading-[1.05] tracking-tight text-[#172D24] sm:text-[46px]">
+                Friend Challenge<span className="text-[#267653]">.</span>
+              </h1>
+              <p className="mt-1.5 text-sm text-[#4A6359] sm:text-base">
+                Play a seeded puzzle and send a spoiler-free link so friends face the exact same
+                word and boundaries.
+              </p>
+            </div>
 
-        <div className="mt-5">
+            <div className="hidden h-20 w-20 shrink-0 flex-col items-center justify-center rounded-full border-2 border-dashed border-[#D5E1DA] bg-[#F3F6F4] text-center sm:flex">
+              <span className="text-[8px] font-bold uppercase tracking-widest text-[#4A6359]">
+                Match
+              </span>
+              <span className="font-[family-name:var(--font-display)] text-lg font-bold leading-none text-[#267653]">
+                1 vs 1
+              </span>
+              <span className="mt-0.5 text-[9px] font-semibold leading-tight text-[#4A6359]">
+                seeded
+              </span>
+            </div>
+          </div>
+
           <Suspense
             fallback={
-              <div className="mx-auto max-w-[580px] rounded-2xl border border-[#D5E1DA] bg-[#F3F6F4] p-6 text-center text-sm text-[#4A6359]">
+              <div className="rounded-3xl border border-[#D5E1DA] bg-[#F3F6F4] p-8 text-center text-sm text-[#4A6359]">
                 Loading Friend Challenge…
               </div>
             }
@@ -90,59 +105,85 @@ export default function ChallengePage() {
         </div>
       </section>
 
-      <section className="mt-14 border-y border-[#E5EDE8] bg-[#F3F6F4] py-12">
-        <div className="mx-auto grid max-w-[1120px] grid-cols-1 gap-6 px-4 sm:px-6 lg:grid-cols-12">
-          <div className="rounded-2xl border border-[#D5E1DA] bg-white p-6 lg:col-span-7">
-            <span className="text-xs font-bold uppercase tracking-widest text-[#1D5694]">
-              Head-to-Head Play
-            </span>
-            <h2 className="mt-1.5 font-[family-name:var(--font-display)] text-2xl font-bold text-[#172D24]">
-              How Middle Word Friend Challenge Works
-            </h2>
-            <p className="mt-3 text-sm leading-relaxed text-[#4A6359] sm:text-base">
-              Pick Easy, Classic, or Hard, play a seeded <strong className="text-[#172D24]">Middle Word Game</strong>{" "}
-              board, and copy your Friend Challenge link. When your friend opens it, our
-              deterministic generator recreates the identical boundaries and hidden word from our{" "}
-              <code>v1</code> dictionary so you can compare guesses, hints, and speed fairly.
+      {/* 01 / HEAD-TO-HEAD RULES */}
+      <section
+        aria-labelledby="sec-challenge-how"
+        className="border-t border-[#D5E1DA] bg-[#F3F6F4] py-16 sm:py-20"
+      >
+        <div className="mx-auto grid max-w-[1040px] grid-cols-1 gap-6 px-4 sm:px-6 lg:grid-cols-[210px_1fr] lg:gap-12">
+          <div className="pt-1.5">
+            <p className="font-mono text-xs font-bold uppercase tracking-[0.16em] text-[#267653]">
+              01 / Head-to-Head —
             </p>
           </div>
 
-          <div className="rounded-2xl border border-[#D5E1DA] bg-white p-6 lg:col-span-5">
-            <span className="text-xs font-bold uppercase tracking-widest text-[#267653]">
-              Tie-Breaker Order
-            </span>
-            <h2 className="mt-1.5 font-[family-name:var(--font-display)] text-xl font-bold text-[#172D24]">
-              How Winners Are Ranked
+          <div className="max-w-[740px]">
+            <h2
+              id="sec-challenge-how"
+              className="font-[family-name:var(--font-display)] text-[30px] font-bold leading-tight tracking-tight text-[#172D24] sm:text-[38px]"
+            >
+              Same word, same boundaries—no accounts needed.
             </h2>
-            <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-sm text-[#4A6359]">
-              <li>Solved the puzzle beats a missed board</li>
-              <li>Fewer total guesses wins</li>
-              <li>Fewer hints used breaks guess ties</li>
-              <li>Faster solve time breaks remaining ties</li>
-            </ol>
-            <p className="mt-3 text-xs text-[#4A6359]">
-              Want to share a daily score instead? Play{" "}
-              <Link href="/" className="font-semibold text-[#267653] underline">
-                Today&apos;s Daily Middle Word Game
-              </Link>
-              .
+            <p className="mt-4 text-base leading-relaxed text-[#4A6359] sm:text-[17px]">
+              Pick Easy, Classic, or Hard, play a seeded{" "}
+              <strong className="text-[#172D24]">Middle Word Game</strong> board, and copy your
+              Friend Challenge link. When your friend opens it, our deterministic generator
+              recreates the identical boundaries and hidden word from our <code>v1</code> dictionary
+              so you can compare guesses, hints, and speed fairly.
             </p>
+
+            <div className="mt-7 rounded-2xl border border-[#D5E1DA] bg-white p-6">
+              <h3 className="font-[family-name:var(--font-display)] text-lg font-bold text-[#172D24]">
+                Tie-breaker ranking order
+              </h3>
+              <ol className="mt-3 list-decimal space-y-2 pl-5 text-base text-[#4A6359]">
+                <li>Solved puzzle beats a missed board</li>
+                <li>Fewer total guesses wins</li>
+                <li>Fewer hints used breaks guess ties</li>
+                <li>Faster solve time breaks any remaining tie</li>
+              </ol>
+              <p className="mt-4 text-sm text-[#4A6359]">
+                Want to compare today&apos;s global board instead? Play{" "}
+                <Link
+                  href="/"
+                  className="font-semibold text-[#267653] underline underline-offset-4"
+                >
+                  Today&apos;s Daily Middle Word Game
+                </Link>
+                .
+              </p>
+            </div>
           </div>
         </div>
       </section>
 
-      <section className="mx-auto mt-12 max-w-[1120px] px-4 sm:px-6">
-        <div className="max-w-3xl">
-          <h2 className="font-[family-name:var(--font-display)] text-2xl font-bold text-[#172D24]">
-            Friend Challenge FAQ
-          </h2>
-          <div className="mt-4">
-            <FaqAccordion items={CHALLENGE_FAQS} />
+      {/* 02 / FAQ */}
+      <section
+        aria-labelledby="sec-challenge-faq"
+        className="border-t border-[#D5E1DA] bg-white py-16 sm:py-20"
+      >
+        <div className="mx-auto grid max-w-[1040px] grid-cols-1 gap-6 px-4 sm:px-6 lg:grid-cols-[210px_1fr] lg:gap-12">
+          <div className="pt-1.5">
+            <p className="font-mono text-xs font-bold uppercase tracking-[0.16em] text-[#267653]">
+              02 / FAQ —
+            </p>
+          </div>
+
+          <div className="max-w-[740px]">
+            <h2
+              id="sec-challenge-faq"
+              className="font-[family-name:var(--font-display)] text-[30px] font-bold leading-tight tracking-tight text-[#172D24] sm:text-[38px]"
+            >
+              Friend Challenge questions, answered.
+            </h2>
+            <div className="mt-6">
+              <FaqAccordion items={CHALLENGE_FAQS} />
+            </div>
           </div>
         </div>
       </section>
 
-      <ExploreMoreSection currentPath="/challenge" />
-    </div>
+      <ExploreMoreSection currentPath="/challenge" tone="surface" />
+    </>
   );
 }

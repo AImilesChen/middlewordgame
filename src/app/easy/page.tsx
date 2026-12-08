@@ -55,7 +55,7 @@ const FAQ_JSON_LD = {
 
 export default function EasyModePage() {
   return (
-    <div className="pb-6">
+    <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(BREADCRUMB_JSON_LD) }}
@@ -65,75 +65,115 @@ export default function EasyModePage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(FAQ_JSON_LD) }}
       />
 
-      <section className="mx-auto max-w-[1120px] px-4 pt-6 sm:px-6 sm:pt-8">
-        <div className="mx-auto max-w-[680px] text-center">
-          <h1 className="font-[family-name:var(--font-display)] text-[28px] font-bold leading-tight tracking-tight text-[#172D24] sm:text-[38px]">
-            Easy Middle Word Game
-          </h1>
-          <p className="mt-2 text-base text-[#4A6359]">
-            Relaxed alphabetical guessing with foundational English vocabulary, 30–80 words between
-            boundaries, 12 guesses, and up to 3 progressive hints.
-          </p>
-        </div>
+      {/* ABOVE-THE-FOLD: Flush-left Editorial Masthead + Spacious Easy Board */}
+      <section className="bg-white pb-10 pt-5 sm:pb-12 sm:pt-7">
+        <div className="mx-auto max-w-[1040px] px-4 sm:px-6">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-4 sm:mb-6">
+            <div>
+              <h1 className="font-[family-name:var(--font-display)] text-[36px] font-bold leading-[1.05] tracking-tight text-[#172D24] sm:text-[46px]">
+                Easy Middle Word Game<span className="text-[#267653]">.</span>
+              </h1>
+              <p className="mt-1.5 text-sm text-[#4A6359] sm:text-base">
+                Relaxed alphabetical guessing with everyday vocabulary, 30–80 word corridors, 12
+                guesses, and 3 hints.
+              </p>
+            </div>
 
-        <div className="mt-5">
+            <div className="hidden h-20 w-20 shrink-0 flex-col items-center justify-center rounded-full border-2 border-dashed border-[#D5E1DA] bg-[#F3F6F4] text-center sm:flex">
+              <span className="text-[8px] font-bold uppercase tracking-widest text-[#4A6359]">
+                Easy
+              </span>
+              <span className="font-[family-name:var(--font-display)] text-xl font-bold leading-none text-[#267653]">
+                12
+              </span>
+              <span className="mt-0.5 text-[9px] font-semibold leading-tight text-[#4A6359]">
+                guesses
+              </span>
+            </div>
+          </div>
+
           <MiddleWordBoard mode="unlimited" lockedDifficulty="easy" />
         </div>
       </section>
 
-      <section className="mt-14 border-y border-[#E5EDE8] bg-[#F3F6F4] py-12">
-        <div className="mx-auto grid max-w-[1120px] grid-cols-1 gap-6 px-4 sm:px-6 lg:grid-cols-12">
-          <div className="rounded-2xl border border-[#D5E1DA] bg-white p-6 lg:col-span-7">
-            <span className="text-xs font-bold uppercase tracking-widest text-[#267653]">
-              Beginner-Friendly Tier
-            </span>
-            <h2 className="mt-1.5 font-[family-name:var(--font-display)] text-2xl font-bold text-[#172D24]">
-              Why Start With Easy Middle Word
+      {/* 01 / BEGINNER TIER */}
+      <section
+        aria-labelledby="sec-easy-overview"
+        className="border-t border-[#D5E1DA] bg-[#F3F6F4] py-16 sm:py-20"
+      >
+        <div className="mx-auto grid max-w-[1040px] grid-cols-1 gap-6 px-4 sm:px-6 lg:grid-cols-[210px_1fr] lg:gap-12">
+          <div className="pt-1.5">
+            <p className="font-mono text-xs font-bold uppercase tracking-[0.16em] text-[#267653]">
+              01 / Beginner Tier —
+            </p>
+          </div>
+
+          <div className="max-w-[740px]">
+            <h2
+              id="sec-easy-overview"
+              className="font-[family-name:var(--font-display)] text-[30px] font-bold leading-tight tracking-tight text-[#172D24] sm:text-[38px]"
+            >
+              Why start with Easy Middle Word.
             </h2>
-            <p className="mt-3 text-sm leading-relaxed text-[#4A6359] sm:text-base">
+            <p className="mt-4 text-base leading-relaxed text-[#4A6359] sm:text-[17px]">
               <strong className="text-[#172D24]">Easy Middle Word</strong> draws hidden targets
               exclusively from our core 2,365-word everyday English pool and keeps every opening
-              corridor tight (30–80 words). It is the friendliest way to learn the Middle Word Game
-              before stepping up to{" "}
-              <Link href="/" className="font-semibold text-[#267653] underline">
+              corridor tight (30–80 words). It is the friendliest way to learn alphabetical binary
+              search before stepping up to{" "}
+              <Link href="/" className="font-semibold text-[#267653] underline underline-offset-4">
                 Daily Classic
               </Link>{" "}
               or{" "}
-              <Link href="/hard" className="font-semibold text-[#267653] underline">
+              <Link
+                href="/hard"
+                className="font-semibold text-[#267653] underline underline-offset-4"
+              >
                 Hard Middle Word
               </Link>
               .
             </p>
-          </div>
 
-          <div className="rounded-2xl border border-[#D5E1DA] bg-white p-6 lg:col-span-5">
-            <span className="text-xs font-bold uppercase tracking-widest text-[#1D5694]">
-              Quick Strategy
-            </span>
-            <h2 className="mt-1.5 font-[family-name:var(--font-display)] text-xl font-bold text-[#172D24]">
-              Easy Middle Word Tips
-            </h2>
-            <p className="mt-3 text-sm leading-relaxed text-[#4A6359]">
-              With only 30–80 candidates between boundaries, two well-centered guesses usually
-              narrow the board to fewer than 10 words—letting you solve most Easy Middle Word Game
-              rounds in 4–5 turns without spending a single hint.
+            <div className="mt-7 rounded-2xl border border-[#D5E1DA] bg-white p-6">
+              <h3 className="font-[family-name:var(--font-display)] text-lg font-bold text-[#172D24]">
+                Quick strategy for 4-guess solves
+              </h3>
+              <p className="mt-2 text-base leading-relaxed text-[#4A6359]">
+                With only 30–80 candidates between boundaries, two well-centered guesses usually
+                narrow the board to fewer than 10 words—letting you solve most Easy Middle Word Game
+                rounds in 4–5 turns without spending a single hint.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 02 / FAQ */}
+      <section
+        aria-labelledby="sec-easy-faq"
+        className="border-t border-[#D5E1DA] bg-white py-16 sm:py-20"
+      >
+        <div className="mx-auto grid max-w-[1040px] grid-cols-1 gap-6 px-4 sm:px-6 lg:grid-cols-[210px_1fr] lg:gap-12">
+          <div className="pt-1.5">
+            <p className="font-mono text-xs font-bold uppercase tracking-[0.16em] text-[#267653]">
+              02 / FAQ —
             </p>
           </div>
-        </div>
-      </section>
 
-      <section className="mx-auto mt-12 max-w-[1120px] px-4 sm:px-6">
-        <div className="max-w-3xl">
-          <h2 className="font-[family-name:var(--font-display)] text-2xl font-bold text-[#172D24]">
-            Easy Middle Word FAQ
-          </h2>
-          <div className="mt-4">
-            <FaqAccordion items={EASY_FAQS} />
+          <div className="max-w-[740px]">
+            <h2
+              id="sec-easy-faq"
+              className="font-[family-name:var(--font-display)] text-[30px] font-bold leading-tight tracking-tight text-[#172D24] sm:text-[38px]"
+            >
+              Easy mode questions, answered.
+            </h2>
+            <div className="mt-6">
+              <FaqAccordion items={EASY_FAQS} />
+            </div>
           </div>
         </div>
       </section>
 
-      <ExploreMoreSection currentPath="/easy" />
-    </div>
+      <ExploreMoreSection currentPath="/easy" tone="surface" />
+    </>
   );
 }

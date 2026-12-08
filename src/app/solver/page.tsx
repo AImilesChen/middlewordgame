@@ -60,7 +60,7 @@ const FAQ_JSON_LD = {
 
 export default function SolverPage() {
   return (
-    <div className="pb-6">
+    <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(BREADCRUMB_JSON_LD) }}
@@ -70,85 +70,124 @@ export default function SolverPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(FAQ_JSON_LD) }}
       />
 
-      <section className="mx-auto max-w-[1120px] px-4 pt-6 sm:px-6 sm:pt-8">
-        <div className="mx-auto max-w-[780px] text-center">
-          <h1 className="font-[family-name:var(--font-display)] text-[28px] font-bold leading-tight tracking-tight text-[#172D24] sm:text-[38px]">
-            Middle Word Solver
-          </h1>
-          <p className="mt-2 text-base text-[#4A6359]">
-            Enter any two alphabetical boundary words from a Middle Word Game to view every
-            matching English word, filter by length or prefix, and spot the optimal binary-search
-            midpoint.
-          </p>
-        </div>
+      {/* ABOVE-THE-FOLD: Flush-left Editorial Masthead + Solver Stage */}
+      <section className="bg-white pb-10 pt-5 sm:pb-12 sm:pt-7">
+        <div className="mx-auto max-w-[1040px] px-4 sm:px-6">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-4 sm:mb-6">
+            <div>
+              <h1 className="font-[family-name:var(--font-display)] text-[36px] font-bold leading-[1.05] tracking-tight text-[#172D24] sm:text-[46px]">
+                Middle Word Solver<span className="text-[#267653]">.</span>
+              </h1>
+              <p className="mt-1.5 text-sm text-[#4A6359] sm:text-base">
+                Enter two boundary words to list every valid English candidate and highlight the
+                optimal midpoint guess.
+              </p>
+            </div>
 
-        <div className="mt-6">
+            <div className="hidden h-20 w-20 shrink-0 flex-col items-center justify-center rounded-full border-2 border-dashed border-[#D5E1DA] bg-[#F3F6F4] text-center sm:flex">
+              <span className="text-[8px] font-bold uppercase tracking-widest text-[#4A6359]">
+                Dict
+              </span>
+              <span className="font-[family-name:var(--font-display)] text-lg font-bold leading-none text-[#267653]">
+                79k
+              </span>
+              <span className="mt-0.5 text-[9px] font-semibold leading-tight text-[#4A6359]">
+                words
+              </span>
+            </div>
+          </div>
+
           <SolverClient />
         </div>
       </section>
 
-      <section className="mt-14 border-y border-[#E5EDE8] bg-[#F3F6F4] py-12">
-        <div className="mx-auto grid max-w-[1120px] grid-cols-1 gap-6 px-4 sm:px-6 lg:grid-cols-12">
-          <div className="rounded-2xl border border-[#D5E1DA] bg-white p-6 lg:col-span-7">
-            <span className="text-xs font-bold uppercase tracking-widest text-[#267653]">
-              Binary Search Assistant
-            </span>
-            <h2 className="mt-1.5 font-[family-name:var(--font-display)] text-2xl font-bold text-[#172D24]">
-              How to Use the Middle Word Solver to Learn Optimal Guesses
+      {/* 01 / BINARY SEARCH ASSISTANT */}
+      <section
+        aria-labelledby="sec-solver-how"
+        className="border-t border-[#D5E1DA] bg-[#F3F6F4] py-16 sm:py-20"
+      >
+        <div className="mx-auto grid max-w-[1040px] grid-cols-1 gap-6 px-4 sm:px-6 lg:grid-cols-[210px_1fr] lg:gap-12">
+          <div className="pt-1.5">
+            <p className="font-mono text-xs font-bold uppercase tracking-[0.16em] text-[#267653]">
+              01 / Midpoint Tool —
+            </p>
+          </div>
+
+          <div className="max-w-[740px]">
+            <h2
+              id="sec-solver-how"
+              className="font-[family-name:var(--font-display)] text-[30px] font-bold leading-tight tracking-tight text-[#172D24] sm:text-[38px]"
+            >
+              Find the exact alphabetical median in milliseconds.
             </h2>
-            <p className="mt-3 text-sm leading-relaxed text-[#4A6359] sm:text-base">
-              Our <strong className="text-[#172D24]">Middle Word Solver</strong> highlights the exact
-              median candidate in green. Guessing near that midpoint ensures every turn eliminates
-              roughly half of all remaining dictionary entries—the mathematical core of solving any{" "}
-              <Link href="/" className="font-semibold text-[#267653] underline">
+            <p className="mt-4 text-base leading-relaxed text-[#4A6359] sm:text-[17px]">
+              Our <strong className="text-[#172D24]">Middle Word Solver</strong> highlights the
+              exact median candidate in green. Guessing near that midpoint ensures every turn
+              eliminates roughly half of all remaining dictionary entries—the mathematical core of
+              solving any{" "}
+              <Link href="/" className="font-semibold text-[#267653] underline underline-offset-4">
                 Middle Word Game
               </Link>{" "}
               board in 5–6 turns.
             </p>
-            <p className="mt-3 text-sm leading-relaxed text-[#4A6359]">
-              Once you unlock a first-letter or word-length hint during a round, add those optional
-              filters and exclude already-guessed words to collapse a wide corridor down to just a
-              few realistic everyday English answers.
+
+            <div className="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <div className="rounded-2xl border border-[#D5E1DA] bg-white p-5">
+                <h3 className="font-[family-name:var(--font-display)] text-base font-bold text-[#172D24]">
+                  Instant local search
+                </h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-[#4A6359]">
+                  Filters 79,576 sorted words client-side in milliseconds with zero server wait.
+                </p>
+              </div>
+              <div className="rounded-2xl border border-[#D5E1DA] bg-white p-5">
+                <h3 className="font-[family-name:var(--font-display)] text-base font-bold text-[#172D24]">
+                  Hint-aware filters
+                </h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-[#4A6359]">
+                  Combine starting prefix, exact word length, and excluded guesses cleanly.
+                </p>
+              </div>
+              <div className="rounded-2xl border border-[#D5E1DA] bg-white p-5">
+                <h3 className="font-[family-name:var(--font-display)] text-base font-bold text-[#172D24]">
+                  One-click copy
+                </h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-[#4A6359]">
+                  Copy filtered candidate words or reset inputs immediately for your next round.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 02 / FAQ */}
+      <section
+        aria-labelledby="sec-solver-faq"
+        className="border-t border-[#D5E1DA] bg-white py-16 sm:py-20"
+      >
+        <div className="mx-auto grid max-w-[1040px] grid-cols-1 gap-6 px-4 sm:px-6 lg:grid-cols-[210px_1fr] lg:gap-12">
+          <div className="pt-1.5">
+            <p className="font-mono text-xs font-bold uppercase tracking-[0.16em] text-[#267653]">
+              02 / FAQ —
             </p>
           </div>
 
-          <div className="rounded-2xl border border-[#D5E1DA] bg-white p-6 lg:col-span-5">
-            <span className="text-xs font-bold uppercase tracking-widest text-[#1D5694]">
-              Solver Features
-            </span>
-            <h2 className="mt-1.5 font-[family-name:var(--font-display)] text-xl font-bold text-[#172D24]">
-              Fast, Local &amp; Exact
+          <div className="max-w-[740px]">
+            <h2
+              id="sec-solver-faq"
+              className="font-[family-name:var(--font-display)] text-[30px] font-bold leading-tight tracking-tight text-[#172D24] sm:text-[38px]"
+            >
+              Solver questions, answered.
             </h2>
-            <ul className="mt-3 space-y-2.5 text-sm leading-relaxed text-[#4A6359]">
-              <li>
-                <strong className="text-[#172D24]">Instant client-side binary search:</strong>{" "}
-                Filters 79,576 sorted words in milliseconds right inside your browser.
-              </li>
-              <li>
-                <strong className="text-[#172D24]">Prefix &amp; length filtering:</strong> Combine
-                starting letters, word length, and excluded guesses cleanly.
-              </li>
-              <li>
-                <strong className="text-[#172D24]">One-click copy &amp; reset:</strong> Copy the
-                filtered candidate list or clear inputs immediately for the next round.
-              </li>
-            </ul>
+            <div className="mt-6">
+              <FaqAccordion items={SOLVER_FAQS} />
+            </div>
           </div>
         </div>
       </section>
 
-      <section className="mx-auto mt-12 max-w-[1120px] px-4 sm:px-6">
-        <div className="max-w-3xl">
-          <h2 className="font-[family-name:var(--font-display)] text-2xl font-bold text-[#172D24]">
-            Middle Word Solver FAQ
-          </h2>
-          <div className="mt-4">
-            <FaqAccordion items={SOLVER_FAQS} />
-          </div>
-        </div>
-      </section>
-
-      <ExploreMoreSection currentPath="/solver" />
-    </div>
+      <ExploreMoreSection currentPath="/solver" tone="surface" />
+    </>
   );
 }

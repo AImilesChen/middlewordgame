@@ -55,7 +55,7 @@ const FAQ_JSON_LD = {
 
 export default function TimedModePage() {
   return (
-    <div className="pb-6">
+    <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(BREADCRUMB_JSON_LD) }}
@@ -65,71 +65,111 @@ export default function TimedModePage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(FAQ_JSON_LD) }}
       />
 
-      <section className="mx-auto max-w-[1120px] px-4 pt-6 sm:px-6 sm:pt-8">
-        <div className="mx-auto max-w-[680px] text-center">
-          <h1 className="font-[family-name:var(--font-display)] text-[28px] font-bold leading-tight tracking-tight text-[#172D24] sm:text-[38px]">
-            Middle Word Time Attack
-          </h1>
-          <p className="mt-2 text-base text-[#4A6359]">
-            Pick 60, 120, or 180 seconds and solve a Classic Middle Word Game puzzle before time or
-            guesses run out. Fastest Time Attack wins are tracked per duration.
-          </p>
-        </div>
+      {/* ABOVE-THE-FOLD: Flush-left Editorial Masthead + Timed Stage */}
+      <section className="bg-white pb-10 pt-5 sm:pb-12 sm:pt-7">
+        <div className="mx-auto max-w-[1040px] px-4 sm:px-6">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-4 sm:mb-6">
+            <div>
+              <h1 className="font-[family-name:var(--font-display)] text-[36px] font-bold leading-[1.05] tracking-tight text-[#172D24] sm:text-[46px]">
+                Middle Word Time Attack<span className="text-[#267653]">.</span>
+              </h1>
+              <p className="mt-1.5 text-sm text-[#4A6359] sm:text-base">
+                Pick 60, 120, or 180 seconds and solve a Classic board before the countdown hits
+                zero.
+              </p>
+            </div>
 
-        <div className="mt-5">
+            <div className="hidden h-20 w-20 shrink-0 flex-col items-center justify-center rounded-full border-2 border-dashed border-[#E5A447] bg-[#FEF5E7] text-center sm:flex">
+              <span className="text-[8px] font-bold uppercase tracking-widest text-[#7A4B08]">
+                Sprint
+              </span>
+              <span className="font-[family-name:var(--font-display)] text-lg font-bold leading-none text-[#7A4B08]">
+                60s
+              </span>
+              <span className="mt-0.5 text-[9px] font-semibold leading-tight text-[#7A4B08]">
+                to 180s
+              </span>
+            </div>
+          </div>
+
           <TimedBoardClient />
         </div>
       </section>
 
-      <section className="mt-14 border-y border-[#E5EDE8] bg-[#F3F6F4] py-12">
-        <div className="mx-auto grid max-w-[1120px] grid-cols-1 gap-6 px-4 sm:px-6 lg:grid-cols-12">
-          <div className="rounded-2xl border border-[#D5E1DA] bg-white p-6 lg:col-span-7">
-            <span className="text-xs font-bold uppercase tracking-widest text-[#7A4B08]">
-              Speed-Run Rules
-            </span>
-            <h2 className="mt-1.5 font-[family-name:var(--font-display)] text-2xl font-bold text-[#172D24]">
-              Beat the Clock in Timed Middle Word Game
+      {/* 01 / SPEED-RUN RULES */}
+      <section
+        aria-labelledby="sec-timed-rules"
+        className="border-t border-[#D5E1DA] bg-[#F3F6F4] py-16 sm:py-20"
+      >
+        <div className="mx-auto grid max-w-[1040px] grid-cols-1 gap-6 px-4 sm:px-6 lg:grid-cols-[210px_1fr] lg:gap-12">
+          <div className="pt-1.5">
+            <p className="font-mono text-xs font-bold uppercase tracking-[0.16em] text-[#267653]">
+              01 / Speed-Run Rules —
+            </p>
+          </div>
+
+          <div className="max-w-[740px]">
+            <h2
+              id="sec-timed-rules"
+              className="font-[family-name:var(--font-display)] text-[30px] font-bold leading-tight tracking-tight text-[#172D24] sm:text-[38px]"
+            >
+              Beat the clock on a live UTC countdown.
             </h2>
-            <p className="mt-3 text-sm leading-relaxed text-[#4A6359] sm:text-base">
+            <p className="mt-4 text-base leading-relaxed text-[#4A6359] sm:text-[17px]">
               <strong className="text-[#172D24]">Middle Word Time Attack</strong> adds high-tempo
               pressure to the classic alphabetical deduction loop. Boundaries stay hidden until you
               click Start, and your countdown runs continuously against an absolute deadline so
               every personal best time is fair and comparable.
             </p>
-          </div>
 
-          <div className="rounded-2xl border border-[#D5E1DA] bg-white p-6 lg:col-span-5">
-            <span className="text-xs font-bold uppercase tracking-widest text-[#267653]">
-              Speed Tips
-            </span>
-            <h2 className="mt-1.5 font-[family-name:var(--font-display)] text-xl font-bold text-[#172D24]">
-              How to Win 60s Time Attack
-            </h2>
-            <p className="mt-3 text-sm leading-relaxed text-[#4A6359]">
-              Type short, high-frequency midpoint words on your first three guesses—never waste 10
-              seconds thinking of an obscure word when a fast 4-letter guess splits the range just
-              as well. Prefer untimed practice first? Play{" "}
-              <Link href="/unlimited" className="font-semibold text-[#267653] underline">
-                Middle Word Unlimited
-              </Link>
-              .
+            <div className="mt-7 rounded-2xl border border-[#D5E1DA] bg-white p-6">
+              <h3 className="font-[family-name:var(--font-display)] text-lg font-bold text-[#172D24]">
+                How to win 60-second Time Attack
+              </h3>
+              <p className="mt-2 text-base leading-relaxed text-[#4A6359]">
+                Type short, high-frequency midpoint words on your first three guesses—never waste 10
+                seconds thinking of an obscure word when a fast 4-letter guess splits the range just
+                as well. Prefer untimed practice first? Play{" "}
+                <Link
+                  href="/unlimited"
+                  className="font-semibold text-[#267653] underline underline-offset-4"
+                >
+                  Middle Word Unlimited
+                </Link>
+                .
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 02 / FAQ */}
+      <section
+        aria-labelledby="sec-timed-faq"
+        className="border-t border-[#D5E1DA] bg-white py-16 sm:py-20"
+      >
+        <div className="mx-auto grid max-w-[1040px] grid-cols-1 gap-6 px-4 sm:px-6 lg:grid-cols-[210px_1fr] lg:gap-12">
+          <div className="pt-1.5">
+            <p className="font-mono text-xs font-bold uppercase tracking-[0.16em] text-[#267653]">
+              02 / FAQ —
             </p>
           </div>
-        </div>
-      </section>
 
-      <section className="mx-auto mt-12 max-w-[1120px] px-4 sm:px-6">
-        <div className="max-w-3xl">
-          <h2 className="font-[family-name:var(--font-display)] text-2xl font-bold text-[#172D24]">
-            Time Attack FAQ
-          </h2>
-          <div className="mt-4">
-            <FaqAccordion items={TIMED_FAQS} />
+          <div className="max-w-[740px]">
+            <h2
+              id="sec-timed-faq"
+              className="font-[family-name:var(--font-display)] text-[30px] font-bold leading-tight tracking-tight text-[#172D24] sm:text-[38px]"
+            >
+              Time Attack questions, answered.
+            </h2>
+            <div className="mt-6">
+              <FaqAccordion items={TIMED_FAQS} />
+            </div>
           </div>
         </div>
       </section>
 
-      <ExploreMoreSection currentPath="/timed" />
-    </div>
+      <ExploreMoreSection currentPath="/timed" tone="surface" />
+    </>
   );
 }

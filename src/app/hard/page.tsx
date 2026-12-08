@@ -55,7 +55,7 @@ const FAQ_JSON_LD = {
 
 export default function HardModePage() {
   return (
-    <div className="pb-6">
+    <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(BREADCRUMB_JSON_LD) }}
@@ -65,72 +65,111 @@ export default function HardModePage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(FAQ_JSON_LD) }}
       />
 
-      <section className="mx-auto max-w-[1120px] px-4 pt-6 sm:px-6 sm:pt-8">
-        <div className="mx-auto max-w-[680px] text-center">
-          <h1 className="font-[family-name:var(--font-display)] text-[28px] font-bold leading-tight tracking-tight text-[#172D24] sm:text-[38px]">
-            Hard Middle Word Game
-          </h1>
-          <p className="mt-2 text-base text-[#4A6359]">
-            Built for vocabulary experts: 500–1,500 words between boundaries, 10 guesses, and zero
-            hints. Every midpoint guess counts in Hard Middle Word.
-          </p>
-        </div>
+      {/* ABOVE-THE-FOLD: Flush-left Editorial Masthead + Spacious Hard Board */}
+      <section className="bg-white pb-10 pt-5 sm:pb-12 sm:pt-7">
+        <div className="mx-auto max-w-[1040px] px-4 sm:px-6">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-4 sm:mb-6">
+            <div>
+              <h1 className="font-[family-name:var(--font-display)] text-[36px] font-bold leading-[1.05] tracking-tight text-[#172D24] sm:text-[46px]">
+                Hard Middle Word Game<span className="text-[#267653]">.</span>
+              </h1>
+              <p className="mt-1.5 text-sm text-[#4A6359] sm:text-base">
+                500–1,500 word alphabetical corridors, 10 guesses, and zero hints—pure binary-search
+                deduction.
+              </p>
+            </div>
 
-        <div className="mt-5">
+            <div className="hidden h-20 w-20 shrink-0 flex-col items-center justify-center rounded-full border-2 border-dashed border-[#E5A447] bg-[#FEF5E7] text-center sm:flex">
+              <span className="text-[8px] font-bold uppercase tracking-widest text-[#7A4B08]">
+                Hard
+              </span>
+              <span className="font-[family-name:var(--font-display)] text-xl font-bold leading-none text-[#7A4B08]">
+                0
+              </span>
+              <span className="mt-0.5 text-[9px] font-semibold leading-tight text-[#7A4B08]">
+                hints
+              </span>
+            </div>
+          </div>
+
           <MiddleWordBoard mode="unlimited" lockedDifficulty="hard" />
         </div>
       </section>
 
-      <section className="mt-14 border-y border-[#E5EDE8] bg-[#F3F6F4] py-12">
-        <div className="mx-auto grid max-w-[1120px] grid-cols-1 gap-6 px-4 sm:px-6 lg:grid-cols-12">
-          <div className="rounded-2xl border border-[#D5E1DA] bg-white p-6 lg:col-span-7">
-            <span className="text-xs font-bold uppercase tracking-widest text-[#7A4B08]">
-              Expert Ruleset
-            </span>
-            <h2 className="mt-1.5 font-[family-name:var(--font-display)] text-2xl font-bold text-[#172D24]">
-              How Hard Middle Word Works
+      {/* 01 / EXPERT RULESET */}
+      <section
+        aria-labelledby="sec-hard-overview"
+        className="border-t border-[#D5E1DA] bg-[#F3F6F4] py-16 sm:py-20"
+      >
+        <div className="mx-auto grid max-w-[1040px] grid-cols-1 gap-6 px-4 sm:px-6 lg:grid-cols-[210px_1fr] lg:gap-12">
+          <div className="pt-1.5">
+            <p className="font-mono text-xs font-bold uppercase tracking-[0.16em] text-[#267653]">
+              01 / Expert Rules —
+            </p>
+          </div>
+
+          <div className="max-w-[740px]">
+            <h2
+              id="sec-hard-overview"
+              className="font-[family-name:var(--font-display)] text-[30px] font-bold leading-tight tracking-tight text-[#172D24] sm:text-[38px]"
+            >
+              How Hard Middle Word tests pure vocabulary recall.
             </h2>
-            <p className="mt-3 text-sm leading-relaxed text-[#4A6359] sm:text-base">
+            <p className="mt-4 text-base leading-relaxed text-[#4A6359] sm:text-[17px]">
               <strong className="text-[#172D24]">Hard Middle Word</strong> pushes the Middle Word
               Game to its mathematical limit by opening a 500–1,500 word alphabetical span and
               turning off all hints. Every win relies purely on reading dictionary distance jumps
               and bisecting the corridor accurately.
             </p>
-          </div>
 
-          <div className="rounded-2xl border border-[#D5E1DA] bg-white p-6 lg:col-span-5">
-            <span className="text-xs font-bold uppercase tracking-widest text-[#267653]">
-              Pro Tactic
-            </span>
-            <h2 className="mt-1.5 font-[family-name:var(--font-display)] text-xl font-bold text-[#172D24]">
-              Winning Wide-Range Boards
-            </h2>
-            <p className="mt-3 text-sm leading-relaxed text-[#4A6359]">
-              On Hard Middle Word Game boards, pay close attention to early distance numbers. If a
-              guess lands 400 words away inside a 1,100-word range, jump roughly a third of the
-              remaining span rather than creeping one prefix at a time. Want to study optimal splits?
-              Read our{" "}
-              <Link href="/strategy" className="font-semibold text-[#267653] underline">
-                Strategy Guide
-              </Link>
-              .
+            <div className="mt-7 rounded-2xl border border-[#D5E1DA] bg-white p-6">
+              <h3 className="font-[family-name:var(--font-display)] text-lg font-bold text-[#172D24]">
+                Pro tactic for wide-range boards
+              </h3>
+              <p className="mt-2 text-base leading-relaxed text-[#4A6359]">
+                Pay close attention to early distance numbers. If a guess lands 400 words away
+                inside a 1,100-word range, jump roughly a third of the remaining span rather than
+                creeping one prefix at a time. Want to study optimal splits? Read our{" "}
+                <Link
+                  href="/strategy"
+                  className="font-semibold text-[#267653] underline underline-offset-4"
+                >
+                  Strategy Guide
+                </Link>
+                .
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 02 / FAQ */}
+      <section
+        aria-labelledby="sec-hard-faq"
+        className="border-t border-[#D5E1DA] bg-white py-16 sm:py-20"
+      >
+        <div className="mx-auto grid max-w-[1040px] grid-cols-1 gap-6 px-4 sm:px-6 lg:grid-cols-[210px_1fr] lg:gap-12">
+          <div className="pt-1.5">
+            <p className="font-mono text-xs font-bold uppercase tracking-[0.16em] text-[#267653]">
+              02 / FAQ —
             </p>
           </div>
-        </div>
-      </section>
 
-      <section className="mx-auto mt-12 max-w-[1120px] px-4 sm:px-6">
-        <div className="max-w-3xl">
-          <h2 className="font-[family-name:var(--font-display)] text-2xl font-bold text-[#172D24]">
-            Hard Middle Word FAQ
-          </h2>
-          <div className="mt-4">
-            <FaqAccordion items={HARD_FAQS} />
+          <div className="max-w-[740px]">
+            <h2
+              id="sec-hard-faq"
+              className="font-[family-name:var(--font-display)] text-[30px] font-bold leading-tight tracking-tight text-[#172D24] sm:text-[38px]"
+            >
+              Hard mode questions, answered.
+            </h2>
+            <div className="mt-6">
+              <FaqAccordion items={HARD_FAQS} />
+            </div>
           </div>
         </div>
       </section>
 
-      <ExploreMoreSection currentPath="/hard" />
-    </div>
+      <ExploreMoreSection currentPath="/hard" tone="surface" />
+    </>
   );
 }

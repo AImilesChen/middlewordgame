@@ -11,8 +11,8 @@ export function Footer() {
   }
 
   return (
-    <footer className="mt-16 border-t border-[#E5EDE8] bg-[#F3F6F4]">
-      <div className="mx-auto max-w-[1120px] px-4 py-10 sm:px-6">
+    <footer className="mt-16 border-t border-[#D5E1DA] bg-white">
+      <div className="mx-auto max-w-[1040px] px-4 py-12 sm:px-6">
         <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <Link href="/" className="inline-flex items-center gap-2.5 text-[#172D24]">
