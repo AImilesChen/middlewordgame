@@ -66,7 +66,7 @@ export default function HardModePage() {
       />
 
       {/* ABOVE-THE-FOLD: Flush-left Editorial Masthead + Spacious Hard Board */}
-      <section className="bg-white pb-10 pt-5 sm:pb-12 sm:pt-7">
+      <section className="bg-white pb-7 pt-5 sm:pb-9 sm:pt-7">
         <div className="mx-auto max-w-[1040px] px-4 sm:px-6">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-4 sm:mb-6">
             <div>

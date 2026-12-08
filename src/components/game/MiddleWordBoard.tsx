@@ -712,7 +712,7 @@ export function MiddleWordBoard({
         {/* Inner Calm Puzzle Canvas */}
         <section
           aria-label="Middle Word Game board"
-          className="relative flex flex-col justify-center overflow-hidden rounded-2xl bg-[#F3F6F4] px-4 py-6 sm:min-h-[450px] sm:px-10 sm:py-7"
+          className="relative flex flex-col justify-center overflow-hidden rounded-2xl bg-[#F3F6F4] px-4 py-6 sm:min-h-[clamp(440px,calc(100vh-310px),560px)] sm:px-10 sm:py-8"
         >
           <ConfettiBurst active={showConfetti} />
 

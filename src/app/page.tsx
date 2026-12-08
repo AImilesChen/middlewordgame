@@ -260,7 +260,7 @@ export default function HomePage() {
       {/* =========================================================
           ABOVE-THE-FOLD: EDITORIAL HEADER + SPACIOUS GAME STAGE
          ========================================================= */}
-      <section className="bg-white pb-10 pt-5 sm:pb-12 sm:pt-7">
+      <section className="bg-white pb-7 pt-5 sm:pb-9 sm:pt-7">
         <div className="mx-auto max-w-[1040px] px-4 sm:px-6">
           {/* Compact Editorial Masthead aligned with Stage */}
           <div className="mb-5 flex flex-wrap items-center justify-between gap-4 sm:mb-6">
