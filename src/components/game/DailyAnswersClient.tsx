@@ -4,8 +4,9 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { DAILY_EPOCH_UTC } from "@/lib/types";
 import { loadGameAssets, resolveDailyPuzzle, type LoadedGameAssets } from "@/lib/dictionary/loader";
-import { getUtcDateString } from "@/lib/puzzle-generator";
-import { IconAlert } from "./Icons";
+import { getMsUntilNextUtcMidnight, getUtcDateString } from "@/lib/puzzle-generator";
+import { formatCountdown } from "@/lib/share";
+import { IconAlert, IconBulb, IconCheck, IconClock } from "./Icons";
 
 function getRecentDatesUtc(epochUtc: string, todayUtc: string, limit: number = 14): string[] {
   const startMs = Date.parse(`${epochUtc}T00:00:00Z`);
@@ -19,13 +20,13 @@ function getRecentDatesUtc(epochUtc: string, todayUtc: string, limit: number = 1
   return dates;
 }
 
-export function DailyAnswersClient() {
+function countVowels(word: string): number {
+  return (word.toLowerCase().match(/[aeiou]/g) ?? []).length;
+}
+
+function useDailyAssets() {
   const [assets, setAssets] = useState<LoadedGameAssets | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [revealToday, setRevealToday] = useState(false);
-  const [revealedPast, setRevealedPast] = useState<Record<string, boolean>>({});
-
-  const todayUtc = useMemo(() => getUtcDateString(new Date()), []);
 
   useEffect(() => {
     let active = true;
@@ -41,11 +42,32 @@ export function DailyAnswersClient() {
     };
   }, []);
 
+  return { assets, error };
+}
+
+/**
+ * Above-the-fold 1040px Editorial Stage for Today's Spoiler-Protected Answer.
+ * Mirrors DailyHintsClient and MiddleWordBoard outer frame width & rhythm.
+ */
+export function DailyAnswersClient() {
+  const { assets, error } = useDailyAssets();
+  const [revealToday, setRevealToday] = useState(false);
+  const [countdownMs, setCountdownMs] = useState<number>(() => getMsUntilNextUtcMidnight(new Date()));
+
+  const todayUtc = useMemo(() => getUtcDateString(new Date()), []);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setCountdownMs(getMsUntilNextUtcMidnight(new Date()));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
   if (error) {
     return (
       <div
         role="alert"
-        className="mx-auto max-w-[720px] rounded-2xl border border-[#F5C2C0] bg-[#FEF3F2] p-6 text-center text-sm text-[#7A271A]"
+        className="mx-auto w-full max-w-[1040px] rounded-3xl border border-[#F5C2C0] bg-[#FEF3F2] p-8 text-center text-sm text-[#7A271A]"
       >
         <IconAlert className="mx-auto h-7 w-7 text-[#B42318]" />
         <p className="mt-2 font-semibold">{error}</p>
@@ -55,154 +77,302 @@ export function DailyAnswersClient() {
 
   if (!assets) {
     return (
-      <div className="mx-auto max-w-[720px] rounded-2xl border border-[#D5E1DA] bg-[#F3F6F4] p-6 text-center text-sm text-[#4A6359]">
-        Loading MiddleWordGame.win daily answers…
+      <div className="mx-auto w-full max-w-[1040px] rounded-3xl border border-[#D5E1DA] bg-white p-3.5 shadow-sm sm:p-5">
+        <div className="flex min-h-[320px] items-center justify-center rounded-2xl bg-[#F3F6F4] p-6 text-sm text-[#4A6359]">
+          Loading MiddleWordGame.win daily answer…
+        </div>
       </div>
     );
   }
 
   const todayPuzzle = resolveDailyPuzzle(assets, todayUtc);
+  const todayCandidates = assets.dict.countBetween(todayPuzzle.lower, todayPuzzle.upper);
+  const todayVowels = countVowels(todayPuzzle.target);
+
+  return (
+    <div className="mx-auto w-full max-w-[1040px]">
+      {/* Outer Editorial Stage Frame (1040px, matching /hints, /solver, and homepage) */}
+      <div className="rounded-3xl border border-[#D5E1DA] bg-white p-3.5 shadow-sm sm:p-5">
+        {/* Stage Header Strip */}
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1">
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#267653]">
+            <span aria-hidden="true">✦</span>
+            <span>
+              Daily #{String(todayPuzzle.puzzleNumber ?? 1).padStart(3, "0")} · {todayPuzzle.date}{" "}
+              UTC
+            </span>
+          </div>
+
+          <div className="flex items-center gap-3 text-xs font-semibold text-[#4A6359]">
+            <span className="inline-flex items-center gap-1 tabular-nums">
+              <IconClock className="h-3.5 w-3.5" />
+              Next reset: {formatCountdown(countdownMs)}
+            </span>
+            <span>Dict {todayPuzzle.dictionaryVersion}</span>
+          </div>
+        </div>
+
+        {/* Inner Calm Answer Canvas */}
+        <section
+          aria-label="Today's spoiler-protected Middle Word answer"
+          className="rounded-2xl bg-[#F3F6F4] px-4 py-6 sm:px-10 sm:py-9"
+        >
+          {/* Single clean focal card (no nested box-in-box clutter) */}
+          <div className="mx-auto w-full max-w-[680px] overflow-hidden rounded-2xl border border-[#D5E1DA] bg-white shadow-xs">
+            {/* Corridor Summary Bar */}
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5EDE8] px-5 py-4 sm:px-7">
+              <div className="flex flex-wrap items-center gap-2 font-[family-name:var(--font-display)] text-base font-bold tracking-wide text-[#172D24] sm:text-lg">
+                <span className="rounded-lg bg-[#EDF5FC] px-2.5 py-1 text-[#1D5694]">
+                  {todayPuzzle.lower.toUpperCase()}
+                </span>
+                <span className="text-[#4A6359]" aria-hidden="true">
+                  →
+                </span>
+                <span className="rounded-lg bg-[#FEF5E7] px-2.5 py-1 text-[#7A4B08]">
+                  {todayPuzzle.upper.toUpperCase()}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <span className="font-mono text-xs font-semibold text-[#4A6359]">
+                  {todayCandidates.toLocaleString()} words
+                </span>
+                <span className="rounded-full bg-[#FEF5E7] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#7A4B08]">
+                  {revealToday ? "Revealed" : "Spoiler Safe"}
+                </span>
+              </div>
+            </div>
+
+            {/* Answer Focal Area */}
+            {revealToday ? (
+              <div className="bg-[#E8F5EE]/50 px-5 py-8 text-center sm:px-8 sm:py-10">
+                <div className="inline-flex items-center gap-1.5 rounded-full bg-[#267653] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-white">
+                  <IconCheck className="h-3.5 w-3.5" />
+                  <span>Today&apos;s Middle Word</span>
+                </div>
+                <div className="mt-3 font-[family-name:var(--font-display)] text-4xl font-bold tracking-tight text-[#172D24] sm:text-5xl">
+                  {todayPuzzle.target}
+                </div>
+                <p className="mt-2 font-mono text-xs font-semibold text-[#4A6359]">
+                  {todayPuzzle.target.length} letters · {todayVowels}{" "}
+                  {todayVowels === 1 ? "vowel" : "vowels"} · Daily #
+                  {String(todayPuzzle.puzzleNumber ?? 1).padStart(3, "0")}
+                </p>
+
+                <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setRevealToday(false)}
+                    className="inline-flex min-h-11 items-center rounded-xl border border-[#D5E1DA] bg-white px-5 text-xs font-bold text-[#4A6359] transition hover:border-[#172D24] hover:text-[#172D24]"
+                  >
+                    Hide Answer
+                  </button>
+                  <Link
+                    href="/solver"
+                    className="inline-flex min-h-11 items-center rounded-xl bg-[#172D24] px-5 text-xs font-bold text-white transition hover:bg-[#267653]"
+                  >
+                    Trace Midpoint in Solver →
+                  </Link>
+                </div>
+              </div>
+            ) : (
+              <div className="px-5 py-8 text-center sm:px-8 sm:py-10">
+                <p className="font-[family-name:var(--font-display)] text-2xl font-bold tracking-[0.22em] text-[#B8C7BF] select-none sm:text-3xl">
+                  • • • • • •
+                </p>
+                <p className="mx-auto mt-3 max-w-[440px] text-sm leading-relaxed text-[#4A6359]">
+                  Hidden by default so checking yesterday&apos;s puzzle never spoils your active
+                  Daily streak.
+                </p>
+                <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setRevealToday(true)}
+                    className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[#267653] px-6 text-sm font-bold text-white shadow-xs transition hover:bg-[#1D5D41]"
+                  >
+                    Reveal Today&apos;s Answer (Spoiler)
+                  </button>
+                  <Link
+                    href="/hints"
+                    className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-xl border border-[#D5E1DA] bg-[#F3F6F4] px-5 text-sm font-bold text-[#172D24] transition hover:border-[#267653] hover:bg-white"
+                  >
+                    <IconBulb className="h-4 w-4 text-[#7A4B08]" />
+                    <span>Try Hints First</span>
+                  </Link>
+                </div>
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* Bottom Utility Bar */}
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 px-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href="/"
+              className="inline-flex min-h-9 items-center rounded-xl bg-[#172D24] px-3.5 text-xs font-bold text-white transition hover:bg-[#267653]"
+            >
+              Back to Today&apos;s Board →
+            </Link>
+            <Link
+              href="/hints"
+              className="inline-flex min-h-9 items-center rounded-xl border border-[#D5E1DA] bg-white px-3.5 text-xs font-bold text-[#172D24] transition hover:border-[#267653]"
+            >
+              5-Level Daily Hints
+            </Link>
+            <Link
+              href="/archive"
+              className="inline-flex min-h-9 items-center rounded-xl border border-[#D5E1DA] bg-white px-3.5 text-xs font-bold text-[#4A6359] transition hover:border-[#267653] hover:text-[#172D24]"
+            >
+              Play Past Archive
+            </Link>
+          </div>
+          <span className="text-xs text-[#4A6359]">
+            Synced with MiddleWordGame.win · Future dates locked
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Right-column table for Band "01 / Past Answers —" in the 1040px magazine 2-column grid.
+ * Reuses the memoized loadGameAssets() cache so no duplicate fetch occurs.
+ */
+export function PastDailyAnswersClient() {
+  const { assets, error } = useDailyAssets();
+  const [revealedPast, setRevealedPast] = useState<Record<string, boolean>>({});
+  const todayUtc = useMemo(() => getUtcDateString(new Date()), []);
+
+  if (error) {
+    return (
+      <div
+        role="alert"
+        className="mt-6 rounded-2xl border border-[#F5C2C0] bg-[#FEF3F2] p-5 text-sm text-[#7A271A]"
+      >
+        {error}
+      </div>
+    );
+  }
+
+  if (!assets) {
+    return (
+      <div className="mt-6 rounded-2xl border border-[#D5E1DA] bg-white p-6 text-center text-sm text-[#4A6359]">
+        Loading recent past daily answers…
+      </div>
+    );
+  }
+
   const pastDates = getRecentDatesUtc(
     assets.dailyPuzzles.epochUtc ?? DAILY_EPOCH_UTC,
     todayUtc,
     14
   );
 
+  if (pastDates.length === 0) {
+    return (
+      <div className="mt-6 rounded-2xl border border-[#D5E1DA] bg-white p-6 text-sm text-[#4A6359]">
+        No past daily puzzles yet—check back tomorrow after 00:00 UTC!
+      </div>
+    );
+  }
+
+  const revealedPastCount = pastDates.filter((d) => Boolean(revealedPast[d])).length;
+
+  const handleToggleAllPast = () => {
+    if (revealedPastCount === pastDates.length) {
+      setRevealedPast({});
+    } else {
+      const next: Record<string, boolean> = {};
+      for (const d of pastDates) next[d] = true;
+      setRevealedPast(next);
+    }
+  };
+
   return (
-    <div className="mx-auto max-w-[720px] space-y-6">
-      {/* Today's Spoiler-Protected Answer */}
-      <section className="rounded-2xl border border-[#D5E1DA] bg-[#F3F6F4] p-5 sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <span className="rounded-lg bg-[#172D24] px-2.5 py-1 font-[family-name:var(--font-display)] text-xs font-bold tracking-wide text-white">
-              DAILY #{String(todayPuzzle.puzzleNumber ?? 1).padStart(3, "0")}
-            </span>
-            <span className="ml-2 text-xs font-semibold text-[#4A6359]">
-              {todayPuzzle.date} UTC · Dictionary {todayPuzzle.dictionaryVersion}
-            </span>
-          </div>
-          <span className="rounded-full bg-[#FEF5E7] px-2.5 py-0.5 text-[11px] font-bold text-[#7A4B08]">
-            SPOILER PROTECTED
-          </span>
-        </div>
-
-        <p className="mt-3 text-sm text-[#4A6359]">
-          This answer is exclusively for <strong>MiddleWordGame.win&apos;s</strong> original daily
-          puzzle. Want a gentle nudge first? Try our{" "}
-          <Link href="/hints" className="font-semibold text-[#267653] underline">
-            progressive Daily Hints
+    <div className="mt-6">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <span className="font-mono text-xs font-semibold text-[#4A6359]">
+          Showing last {pastDates.length} published UTC dates
+        </span>
+        <div className="flex items-center gap-3">
+          <Link
+            href="/archive"
+            className="text-xs font-semibold text-[#267653] underline underline-offset-4"
+          >
+            Play in Archive →
           </Link>
-          .
-        </p>
-
-        <div className="mt-4 rounded-xl border border-[#D5E1DA] bg-white p-5 text-center">
-          <div className="text-xs font-semibold uppercase tracking-wider text-[#4A6359]">
-            Range: {todayPuzzle.lower} → {todayPuzzle.upper}
-          </div>
-
-          {revealToday ? (
-            <div className="mt-3">
-              <div className="font-[family-name:var(--font-display)] text-3xl font-bold tracking-tight text-[#267653] sm:text-4xl">
-                {todayPuzzle.target}
-              </div>
-              <p className="mt-1.5 text-xs text-[#4A6359]">
-                {todayPuzzle.target.length} letters · MiddleWordGame.win Daily #
-                {String(todayPuzzle.puzzleNumber ?? 1).padStart(3, "0")}
-              </p>
-              <button
-                type="button"
-                onClick={() => setRevealToday(false)}
-                className="mt-4 inline-flex min-h-10 items-center rounded-xl border border-[#D5E1DA] px-4 text-xs font-semibold text-[#4A6359] hover:text-[#172D24]"
-              >
-                Hide Answer
-              </button>
-            </div>
-          ) : (
-            <div className="mt-3">
-              <p className="text-sm font-medium text-[#4A6359]">
-                Hidden by default to protect your Daily streak.
-              </p>
-              <button
-                type="button"
-                onClick={() => setRevealToday(true)}
-                className="mt-3 inline-flex min-h-12 items-center rounded-xl bg-[#267653] px-5 text-sm font-bold text-white transition hover:bg-[#1D5D41]"
-              >
-                Reveal Today&apos;s Answer (Spoiler)
-              </button>
-            </div>
-          )}
+          <button
+            type="button"
+            onClick={handleToggleAllPast}
+            className="inline-flex min-h-8 items-center rounded-lg border border-[#D5E1DA] bg-white px-3 text-xs font-bold text-[#172D24] transition hover:border-[#267653]"
+          >
+            {revealedPastCount === pastDates.length ? "Hide All" : "Reveal All"}
+          </button>
         </div>
-      </section>
+      </div>
 
-      {/* Recent Past Answers */}
-      {pastDates.length > 0 ? (
-        <section className="rounded-2xl border border-[#D5E1DA] bg-white p-5 sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-[family-name:var(--font-display)] text-lg font-bold text-[#172D24]">
-              Recent Past Daily Answers
-            </h2>
-            <Link
-              href="/archive"
-              className="text-xs font-semibold text-[#267653] underline underline-offset-4"
-            >
-              Play Past Puzzles in Archive →
-            </Link>
-          </div>
-          <p className="mt-1 text-xs text-[#4A6359]">
-            Future answers are never published early. Click any past date below to reveal its answer.
-          </p>
-
-          <div className="mt-4 divide-y divide-[#E5EDE8]">
+      <div className="overflow-x-auto rounded-2xl border border-[#D5E1DA] bg-white shadow-xs">
+        <table className="w-full min-w-[540px] border-collapse text-left text-sm">
+          <thead>
+            <tr className="border-b border-[#D5E1DA] bg-[#F3F6F4] text-xs font-bold uppercase tracking-wider text-[#172D24]">
+              <th className="px-4 py-3.5">Daily #</th>
+              <th className="px-4 py-3.5">Date (UTC)</th>
+              <th className="px-4 py-3.5">Starting Corridor</th>
+              <th className="px-4 py-3.5 text-right">Answer</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[#E5EDE8]">
             {pastDates.map((d) => {
               const p = resolveDailyPuzzle(assets, d);
               const isOpen = Boolean(revealedPast[d]);
               return (
-                <div
-                  key={d}
-                  className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm"
-                >
-                  <div>
-                    <span className="font-bold text-[#172D24]">
-                      #{String(p.puzzleNumber ?? 1).padStart(3, "0")}
-                    </span>
-                    <span className="ml-2 text-xs text-[#4A6359]">{d} UTC</span>
-                    <span className="ml-2 text-xs text-[#4A6359]">
-                      ({p.lower} → {p.upper})
-                    </span>
-                  </div>
-
-                  {isOpen ? (
-                    <div className="flex items-center gap-2">
-                      <span className="rounded-lg bg-[#E8F5EE] px-3 py-1 font-[family-name:var(--font-display)] font-bold text-[#267653]">
-                        {p.target}
-                      </span>
+                <tr key={d} className="transition hover:bg-[#F3F6F4]/60">
+                  <td className="px-4 py-3 font-mono text-xs font-bold text-[#172D24]">
+                    #{String(p.puzzleNumber ?? 1).padStart(3, "0")}
+                  </td>
+                  <td className="px-4 py-3 text-xs font-semibold tabular-nums text-[#4A6359]">
+                    {d}
+                  </td>
+                  <td className="px-4 py-3 font-mono text-xs text-[#4A6359]">
+                    <span className="font-semibold text-[#1D5694]">{p.lower}</span> →{" "}
+                    <span className="font-semibold text-[#7A4B08]">{p.upper}</span>
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    {isOpen ? (
+                      <div className="inline-flex items-center justify-end gap-2">
+                        <span className="rounded-lg bg-[#E8F5EE] px-3 py-1 font-[family-name:var(--font-display)] text-sm font-bold text-[#267653]">
+                          {p.target}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setRevealedPast((prev) => ({ ...prev, [d]: false }))
+                          }
+                          className="text-xs font-semibold text-[#4A6359] underline underline-offset-2 hover:text-[#172D24]"
+                        >
+                          Hide
+                        </button>
+                      </div>
+                    ) : (
                       <button
                         type="button"
                         onClick={() =>
-                          setRevealedPast((prev) => ({ ...prev, [d]: false }))
+                          setRevealedPast((prev) => ({ ...prev, [d]: true }))
                         }
-                        className="text-xs font-semibold text-[#4A6359] underline"
+                        className="min-h-8 rounded-lg border border-[#D5E1DA] bg-white px-3 text-xs font-bold text-[#172D24] transition hover:border-[#267653] hover:text-[#267653]"
                       >
-                        Hide
+                        Reveal
                       </button>
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setRevealedPast((prev) => ({ ...prev, [d]: true }))
-                      }
-                      className="min-h-9 rounded-lg border border-[#D5E1DA] px-3 text-xs font-semibold text-[#172D24] transition hover:border-[#267653]"
-                    >
-                      Reveal Answer
-                    </button>
-                  )}
-                </div>
+                    )}
+                  </td>
+                </tr>
               );
             })}
-          </div>
-        </section>
-      ) : null}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
