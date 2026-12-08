@@ -49,7 +49,7 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#E5EDE8] bg-white/95 backdrop-blur-xs">
-      <div className="mx-auto flex max-w-[1120px] items-center justify-between gap-3 px-4 py-3 sm:px-6">
+      <div className="mx-auto flex max-w-[1040px] items-center justify-between gap-3 px-4 py-3 sm:px-6">
         <Link
           href="/"
           className="flex min-h-11 items-center gap-2.5 rounded-lg pr-2 text-[#172D24] transition hover:opacity-90"
