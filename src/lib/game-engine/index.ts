@@ -153,23 +153,33 @@ export function validateGuess(
     };
   }
 
+  const lowerLabel = state.lower.toUpperCase();
+  const upperLabel = state.upper.toUpperCase();
+
   if (normalized === state.lower || normalized === state.upper) {
     return {
       valid: false,
       normalized,
       errorCode: "is_boundary",
-      errorMessage: "Choose a word between the boundaries",
+      errorMessage: `"${normalized}" is already a boundary — enter a word alphabetically between ${lowerLabel} and ${upperLabel}.`,
     };
   }
 
   const lowerIdx = dict.indexOf(state.lower);
   const upperIdx = dict.indexOf(state.upper);
   if (lowerIdx === -1 || upperIdx === -1 || guessIdx <= lowerIdx || guessIdx >= upperIdx) {
+    const sideMessage =
+      lowerIdx !== -1 && guessIdx < lowerIdx
+        ? `"${normalized}" comes alphabetically before ${lowerLabel} — try a word between ${lowerLabel} and ${upperLabel}.`
+        : upperIdx !== -1 && guessIdx > upperIdx
+          ? `"${normalized}" comes alphabetically after ${upperLabel} — try a word between ${lowerLabel} and ${upperLabel}.`
+          : `Choose a word alphabetically between ${lowerLabel} and ${upperLabel}.`;
+
     return {
       valid: false,
       normalized,
       errorCode: "out_of_bounds",
-      errorMessage: "Choose a word between the boundaries",
+      errorMessage: sideMessage,
     };
   }
 

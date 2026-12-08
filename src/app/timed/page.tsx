@@ -194,6 +194,39 @@ export default function TimedModePage() {
                 </p>
               </div>
             </div>
+
+            {/* Concrete Alphabetical Rule Example */}
+            <div className="mt-6 rounded-2xl border border-[#D5E1DA] bg-white p-6">
+              <p className="font-mono text-xs font-bold uppercase tracking-wider text-[#267653]">
+                Alphabetical Order Rule · Quick Example
+              </p>
+              <h3 className="mt-1.5 font-[family-name:var(--font-display)] text-lg font-bold text-[#172D24]">
+                Every guess must fall strictly between the two words in A–Z dictionary order
+              </h3>
+              <p className="mt-2 text-base leading-relaxed text-[#4A6359]">
+                Compare letters from left to right just like looking up a word in an English
+                dictionary. For example, if your boundaries are{" "}
+                <strong className="text-[#172D24]">REVAMPS</strong> and{" "}
+                <strong className="text-[#172D24]">REVOKED</strong>:
+              </p>
+              <ul className="mt-3 space-y-2 text-sm leading-relaxed text-[#4A6359] sm:text-base">
+                <li>
+                  <span className="font-bold text-[#267653]">✓ Valid guesses:</span>{" "}
+                  <strong className="text-[#172D24]">reveal</strong>,{" "}
+                  <strong className="text-[#172D24]">revenge</strong>,{" "}
+                  <strong className="text-[#172D24]">review</strong>,{" "}
+                  <strong className="text-[#172D24]">revise</strong> — all share the{" "}
+                  <code>rev-</code> prefix and fall between <code>reva…</code> and{" "}
+                  <code>revo…</code>.
+                </li>
+                <li>
+                  <span className="font-bold text-[#B42318]">✕ Out of range (0 turns lost):</span>{" "}
+                  <strong className="text-[#172D24]">reach</strong> comes alphabetically{" "}
+                  <em>before</em> <code>revamps</code> (<code>a</code> comes before <code>v</code>),
+                  so the board blocks it without costing a guess.
+                </li>
+              </ul>
+            </div>
           </div>
         </div>
       </section>

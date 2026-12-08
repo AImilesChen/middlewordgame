@@ -123,6 +123,7 @@ describe("Game Engine (G01–G07, G12)", () => {
     const oob = submitGuess(state, puzzle, "amber", dict, 1600);
     expect(oob.validation.valid).toBe(false);
     expect(oob.validation.errorCode).toBe("out_of_bounds");
+    expect(oob.validation.errorMessage).toContain("alphabetically before APPLE");
     expect(oob.state.guesses.length).toBe(1);
   });
 
