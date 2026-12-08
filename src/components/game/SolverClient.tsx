@@ -21,9 +21,50 @@ const SOLVER_PRESETS: SolverPreset[] = [
   { label: "tide → tired (4 letters, -s)", lower: "tide", upper: "tired", wordLength: "4", endsWith: "s" },
 ];
 
+const SOLVER_STORAGE_KEY = "mw:v1:solver-state";
+
+interface PersistedSolverState {
+  lower: string;
+  upper: string;
+  wordLength: string;
+  startsWith: string;
+  endsWith: string;
+  excludeRaw: string;
+}
+
+function readPersistedSolverState(): PersistedSolverState | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(SOLVER_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<PersistedSolverState>;
+    if (!parsed || typeof parsed !== "object") return null;
+    return {
+      lower: typeof parsed.lower === "string" ? parsed.lower : "",
+      upper: typeof parsed.upper === "string" ? parsed.upper : "",
+      wordLength: typeof parsed.wordLength === "string" ? parsed.wordLength : "",
+      startsWith: typeof parsed.startsWith === "string" ? parsed.startsWith : "",
+      endsWith: typeof parsed.endsWith === "string" ? parsed.endsWith : "",
+      excludeRaw: typeof parsed.excludeRaw === "string" ? parsed.excludeRaw : "",
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writePersistedSolverState(state: PersistedSolverState) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(SOLVER_STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    // Ignore storage quota / private mode failures
+  }
+}
+
 export function SolverClient() {
   const [assets, setAssets] = useState<LoadedGameAssets | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [hydrated, setHydrated] = useState(false);
 
   const [lower, setLower] = useState("apple");
   const [upper, setUpper] = useState("banana");
@@ -35,6 +76,25 @@ export function SolverClient() {
   const [copiedAll, setCopiedAll] = useState(false);
   const [copiedMidpoint, setCopiedMidpoint] = useState(false);
   const [copiedWord, setCopiedWord] = useState<string | null>(null);
+
+  // Restore saved solver filters so navigating between game pages & /solver preserves state
+  useEffect(() => {
+    const saved = readPersistedSolverState();
+    if (saved) {
+      setLower(saved.lower);
+      setUpper(saved.upper);
+      setWordLength(saved.wordLength);
+      setStartsWith(saved.startsWith);
+      setEndsWith(saved.endsWith);
+      setExcludeRaw(saved.excludeRaw);
+    }
+    setHydrated(true);
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    writePersistedSolverState({ lower, upper, wordLength, startsWith, endsWith, excludeRaw });
+  }, [hydrated, lower, upper, wordLength, startsWith, endsWith, excludeRaw]);
 
   useEffect(() => {
     let active = true;
