@@ -5,9 +5,9 @@ import { ExploreMoreSection } from "@/components/sections/ExploreMoreSection";
 import { FaqAccordion, type FaqItem } from "@/components/sections/FaqAccordion";
 
 export const metadata: Metadata = {
-  title: "Middle Word Solver – Find Alphabetical Words Between Two Boundaries",
+  title: "Middle Word Solver – Find Alphabetical Words Between Two Words",
   description:
-    "Free Middle Word Solver for the Middle Word Game. Enter two boundary words plus optional length, starting letters, and exclusions to list sorted English candidates and the best midpoint guess.",
+    "Free Middle Word Solver & alphabetical word finder. Enter two boundary words plus optional starting letters, ending letters, word length, and exclusions to get the exact midpoint guess.",
   alternates: { canonical: "/solver" },
 };
 
@@ -20,7 +20,17 @@ const SOLVER_FAQS: FaqItem[] = [
   {
     question: "Which dictionary does the Middle Word Solver search?",
     answer:
-      "It searches MiddleWordGame.win's licensed SCOWL v1 dictionary of 79,576 lowercase English words—the exact word list powering our Daily and Unlimited Middle Word Game boards.",
+      "It searches MiddleWordGame.win's licensed SCOWL v1 dictionary of 79,576 lowercase English words—the exact word list powering our Daily, Unlimited, Archive, and Time Attack boards.",
+  },
+  {
+    question: "How do I use the 'Set as Earlier' and 'Set as Later' buttons?",
+    answer:
+      "Copy the green Recommended Midpoint Guess into your game. If the game says 'Answer is later', click Set as Earlier (A →) to move the lower boundary up. If it says 'Answer is earlier', click Set as Later (→ Z) to pull the upper boundary down—instantly computing your next optimal split.",
+  },
+  {
+    question: "Can I filter by both starting letters and ending letters from in-game hints?",
+    answer:
+      "Yes. Enter any unlocked clue from your board into Starts with, Ends with, and Word length, and list already-tried words in Exclude words to shrink hundreds of candidates down to just a few possibilities.",
   },
   {
     question: "Will this Middle Word Solver work for third-party alphabetical word games?",
@@ -33,6 +43,22 @@ const SOLVER_FAQS: FaqItem[] = [
       "The Middle Word Solver still works by locating where that word falls in strict A–Z order and returning every valid dictionary word strictly between the two boundaries.",
   },
 ];
+
+const WEB_APP_JSON_LD = {
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  name: "Middle Word Solver",
+  url: "https://middlewordgame.win/solver",
+  applicationCategory: "UtilitiesApplication",
+  operatingSystem: "Any",
+  offers: {
+    "@type": "Offer",
+    price: "0",
+    priceCurrency: "USD",
+  },
+  description:
+    "Free client-side alphabetical word finder and binary-search midpoint calculator for Middle Word Game.",
+};
 
 const BREADCRUMB_JSON_LD = {
   "@context": "https://schema.org",
@@ -63,6 +89,10 @@ export default function SolverPage() {
     <>
       <script
         type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(WEB_APP_JSON_LD) }}
+      />
+      <script
+        type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(BREADCRUMB_JSON_LD) }}
       />
       <script
@@ -70,7 +100,7 @@ export default function SolverPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(FAQ_JSON_LD) }}
       />
 
-      {/* ABOVE-THE-FOLD: Flush-left Editorial Masthead + Solver Stage */}
+      {/* ABOVE-THE-FOLD: Flush-left Editorial Masthead + Full 1040px Solver Stage */}
       <section className="bg-white pb-10 pt-5 sm:pb-12 sm:pt-7">
         <div className="mx-auto max-w-[1040px] px-4 sm:px-6">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-4 sm:mb-6">
@@ -79,8 +109,8 @@ export default function SolverPage() {
                 Middle Word Solver<span className="text-[#267653]">.</span>
               </h1>
               <p className="mt-1.5 text-sm text-[#4A6359] sm:text-base">
-                Enter two boundary words to list every valid English candidate and highlight the
-                optimal midpoint guess.
+                Find every English word between two alphabetical boundaries and compute the exact
+                binary-search midpoint.
               </p>
             </div>
 
@@ -121,9 +151,10 @@ export default function SolverPage() {
               Find the exact alphabetical median in milliseconds.
             </h2>
             <p className="mt-4 text-base leading-relaxed text-[#4A6359] sm:text-[17px]">
-              Our <strong className="text-[#172D24]">Middle Word Solver</strong> highlights the
-              exact median candidate in green. Guessing near that midpoint ensures every turn
-              eliminates roughly half of all remaining dictionary entries—the mathematical core of
+              Our <strong className="text-[#172D24]">Middle Word Solver</strong> runs binary search
+              across our sorted 79,576-word English dictionary right inside your browser and
+              highlights the exact median candidate in green. Guessing near that midpoint ensures
+              every turn eliminates roughly half of all remaining words—the mathematical core of
               solving any{" "}
               <Link href="/" className="font-semibold text-[#267653] underline underline-offset-4">
                 Middle Word Game
@@ -137,23 +168,26 @@ export default function SolverPage() {
                   Instant local search
                 </h3>
                 <p className="mt-1.5 text-sm leading-relaxed text-[#4A6359]">
-                  Filters 79,576 sorted words client-side in milliseconds with zero server wait.
+                  Filters 79,576 sorted words client-side in milliseconds with zero server lag or
+                  login.
                 </p>
               </div>
               <div className="rounded-2xl border border-[#D5E1DA] bg-white p-5">
                 <h3 className="font-[family-name:var(--font-display)] text-base font-bold text-[#172D24]">
-                  Hint-aware filters
+                  Full hint matching
                 </h3>
                 <p className="mt-1.5 text-sm leading-relaxed text-[#4A6359]">
-                  Combine starting prefix, exact word length, and excluded guesses cleanly.
+                  Filter by starting letters, ending letters, exact word length, and excluded
+                  guesses simultaneously.
                 </p>
               </div>
               <div className="rounded-2xl border border-[#D5E1DA] bg-white p-5">
                 <h3 className="font-[family-name:var(--font-display)] text-base font-bold text-[#172D24]">
-                  One-click copy
+                  One-click tightening
                 </h3>
                 <p className="mt-1.5 text-sm leading-relaxed text-[#4A6359]">
-                  Copy filtered candidate words or reset inputs immediately for your next round.
+                  Click <em>Set as Earlier</em> or <em>Set as Later</em> after each guess to narrow
+                  the corridor without retyping.
                 </p>
               </div>
             </div>
@@ -161,15 +195,87 @@ export default function SolverPage() {
         </div>
       </section>
 
-      {/* 02 / FAQ */}
+      {/* 02 / 3-STEP SOLVING WORKFLOW */}
       <section
-        aria-labelledby="sec-solver-faq"
+        aria-labelledby="sec-solver-workflow"
         className="border-t border-[#D5E1DA] bg-white py-16 sm:py-20"
       >
         <div className="mx-auto grid max-w-[1040px] grid-cols-1 gap-6 px-4 sm:px-6 lg:grid-cols-[210px_1fr] lg:gap-12">
           <div className="pt-1.5">
             <p className="font-mono text-xs font-bold uppercase tracking-[0.16em] text-[#267653]">
-              02 / FAQ —
+              02 / Step-by-Step —
+            </p>
+          </div>
+
+          <div className="max-w-[740px]">
+            <h2
+              id="sec-solver-workflow"
+              className="font-[family-name:var(--font-display)] text-[30px] font-bold leading-tight tracking-tight text-[#172D24] sm:text-[38px]"
+            >
+              How to narrow 250 words down to 1 in three clicks.
+            </h2>
+
+            <ol className="mt-6 space-y-5">
+              <li className="border-l-2 border-[#267653] pl-5">
+                <h3 className="font-[family-name:var(--font-display)] text-lg font-bold text-[#172D24]">
+                  1. Enter your current Earlier &amp; Later boundaries
+                </h3>
+                <p className="mt-1 text-base leading-relaxed text-[#4A6359]">
+                  Type the top and bottom words from your active puzzle (for example,{" "}
+                  <code>tide</code> and <code>tired</code>). The solver immediately calculates how
+                  many English entries sit between them and highlights the exact midpoint.
+                </p>
+              </li>
+
+              <li className="border-l-2 border-[#387AC1] pl-5">
+                <h3 className="font-[family-name:var(--font-display)] text-lg font-bold text-[#172D24]">
+                  2. Copy the midpoint and tighten one boundary
+                </h3>
+                <p className="mt-1 text-base leading-relaxed text-[#4A6359]">
+                  Play the recommended midpoint word in your board. Depending on the arrow feedback,
+                  click <strong>Set as Earlier (A →)</strong> or <strong>Set as Later (→ Z)</strong>{" "}
+                  inside the green banner—cutting the remaining list by 50% instantly.
+                </p>
+              </li>
+
+              <li className="border-l-2 border-[#E5A447] pl-5">
+                <h3 className="font-[family-name:var(--font-display)] text-lg font-bold text-[#172D24]">
+                  3. Layer unlocked hints to pinpoint the answer
+                </h3>
+                <p className="mt-1 text-base leading-relaxed text-[#4A6359]">
+                  Have a clue like <em>4 letters</em> and <em>Ends with &ldquo;S&rdquo;</em>? Fill
+                  those fields in and the candidate grid collapses from hundreds of words down to a
+                  handful of everyday matches. Want to train without a solver? Read our{" "}
+                  <Link
+                    href="/strategy"
+                    className="font-semibold text-[#267653] underline underline-offset-4"
+                  >
+                    Winning Strategy Guide
+                  </Link>{" "}
+                  or practice in{" "}
+                  <Link
+                    href="/unlimited"
+                    className="font-semibold text-[#267653] underline underline-offset-4"
+                  >
+                    Unlimited Mode
+                  </Link>
+                  .
+                </p>
+              </li>
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      {/* 03 / FAQ */}
+      <section
+        aria-labelledby="sec-solver-faq"
+        className="border-t border-[#D5E1DA] bg-[#F3F6F4] py-16 sm:py-20"
+      >
+        <div className="mx-auto grid max-w-[1040px] grid-cols-1 gap-6 px-4 sm:px-6 lg:grid-cols-[210px_1fr] lg:gap-12">
+          <div className="pt-1.5">
+            <p className="font-mono text-xs font-bold uppercase tracking-[0.16em] text-[#267653]">
+              03 / FAQ —
             </p>
           </div>
 
@@ -187,7 +293,7 @@ export default function SolverPage() {
         </div>
       </section>
 
-      <ExploreMoreSection currentPath="/solver" tone="surface" />
+      <ExploreMoreSection currentPath="/solver" tone="white" />
     </>
   );
 }

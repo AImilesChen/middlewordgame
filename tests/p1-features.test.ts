@@ -101,6 +101,16 @@ describe("P1 Solver", () => {
     });
     expect(res.ok).toBe(true);
     expect(res.candidates).toEqual(["argue", "arise", "armor", "arrow"]);
+
+    const withSuffix = solveMiddleWord(dict, {
+      lower: "apple",
+      upper: "banana",
+      wordLength: 5,
+      startsWith: "ar",
+      endsWith: "e",
+    });
+    expect(withSuffix.ok).toBe(true);
+    expect(withSuffix.candidates).toEqual(["argue", "arise"]);
   });
 
   it("rejects inverted boundaries", () => {

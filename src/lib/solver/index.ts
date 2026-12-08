@@ -5,6 +5,7 @@ export interface SolverOptions {
   upper: string;
   wordLength?: number | null;
   startsWith?: string;
+  endsWith?: string;
   excludeWords?: string[];
   maxResults?: number;
 }
@@ -116,6 +117,18 @@ export function solveMiddleWord(
     };
   }
 
+  const suffix = options.endsWith ? normalizeWord(options.endsWith) : "";
+  if (suffix && !/^[a-z]+$/.test(suffix)) {
+    return {
+      ...emptyBase,
+      lowerInDict,
+      upperInDict,
+      totalBetween,
+      ok: false,
+      error: "Ending letters filter must contain only English letters (a–z).",
+    };
+  }
+
   const excludeSet = new Set(
     (options.excludeWords ?? []).map((w) => normalizeWord(w)).filter(Boolean)
   );
@@ -129,6 +142,7 @@ export function solveMiddleWord(
     const w = dict.words[i];
     if (lengthFilter !== null && w.length !== lengthFilter) continue;
     if (prefix && !w.startsWith(prefix)) continue;
+    if (suffix && !w.endsWith(suffix)) continue;
     if (excludeSet.has(w)) continue;
     matched.push(w);
   }
