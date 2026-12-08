@@ -26,11 +26,12 @@ interface ShareModalProps {
   onClose: () => void;
   gameState: GameState;
   puzzle: Puzzle;
+  customShareUrl?: string;
 }
 
 type ShareTab = "card" | "link";
 
-export function ShareModal({ open, onClose, gameState, puzzle }: ShareModalProps) {
+export function ShareModal({ open, onClose, gameState, puzzle, customShareUrl }: ShareModalProps) {
   const finished = isGameFinished(gameState);
 
   const [activeTab, setActiveTab] = useState<ShareTab>(finished ? "card" : "link");
@@ -75,16 +76,21 @@ export function ShareModal({ open, onClose, gameState, puzzle }: ShareModalProps
   if (!open) return null;
 
   const shareUrl =
-    puzzle.mode === "unlimited"
+    customShareUrl ||
+    (puzzle.mode === "unlimited"
       ? "https://middlewordgame.win/unlimited"
-      : puzzle.mode === "archive" && puzzle.date
-        ? `https://middlewordgame.win/archive?date=${puzzle.date}`
-        : "https://middlewordgame.win";
+      : puzzle.mode === "timed"
+        ? "https://middlewordgame.win/timed"
+        : puzzle.mode === "archive" && puzzle.date
+          ? `https://middlewordgame.win/archive?date=${puzzle.date}`
+          : "https://middlewordgame.win");
 
   const shareTitle =
     puzzle.mode === "daily"
       ? `Middle Word Game Daily #${String(puzzle.puzzleNumber ?? 1).padStart(3, "0")}`
-      : "Middle Word Game – Free Alphabetical Word Puzzle";
+      : puzzle.mode === "challenge"
+        ? "Middle Word Friend Challenge – Can You Beat My Score?"
+        : "Middle Word Game – Free Alphabetical Word Puzzle";
 
   const shareText = finished
     ? buildShareText(gameState, puzzle, shareUrl)

@@ -26,21 +26,26 @@ import {
   getElapsedMs,
   getNextHint,
   getRemainingGuesses,
+  giveUpGame,
   isGameFinished,
   submitGuess,
 } from "@/lib/game-engine";
-import { copyToClipboard, formatDuration } from "@/lib/share";
+import { copyToClipboard, downloadShareCardPng, formatDuration } from "@/lib/share";
 import { useStats } from "./StatsContext";
 import { ConfettiBurst } from "./ConfettiBurst";
+import { ShareModal } from "./ShareModal";
 import {
   IconAlert,
   IconArrowDown,
+  IconArrowRight,
   IconArrowUp,
   IconBulb,
   IconCheck,
   IconClock,
+  IconDownload,
   IconLink,
   IconRefresh,
+  IconShare,
 } from "./Icons";
 
 export function ChallengeClient() {
@@ -60,6 +65,9 @@ export function ChallengeClient() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [copiedLink, setCopiedLink] = useState(false);
+  const [confirmGiveUp, setConfirmGiveUp] = useState(false);
+  const [shareModalOpen, setShareModalOpen] = useState(false);
+  const [imageSaved, setImageSaved] = useState(false);
   const [showConfetti, setShowConfetti] = useState(false);
 
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -80,6 +88,9 @@ export function ChallengeClient() {
       setInputValue("");
       setErrorMessage(null);
       setCopiedLink(false);
+      setConfirmGiveUp(false);
+      setShareModalOpen(false);
+      setImageSaved(false);
       setShowConfetti(false);
     },
     []
@@ -105,6 +116,7 @@ export function ChallengeClient() {
             setPayload(decoded.payload);
             setPuzzle(p);
             setGameState(createInitialGameState(p));
+            setConfirmGiveUp(false);
           }
         } else {
           createNewChallenge(loaded, "classic");
@@ -135,6 +147,7 @@ export function ChallengeClient() {
     setGameState(result.state);
     setInputValue("");
     setErrorMessage(null);
+    setConfirmGiveUp(false);
     if (result.state.status === "won" && settings.confettiEnabled && !settings.reducedMotion) {
       setShowConfetti(true);
       window.setTimeout(() => setShowConfetti(false), 1800);
@@ -151,13 +164,34 @@ export function ChallengeClient() {
     inputRef.current?.focus();
   };
 
-  const handleCopyChallengeLink = async () => {
-    if (!payload || !gameState) return;
+  const handleConfirmGiveUp = () => {
+    if (!gameState || isGameFinished(gameState)) return;
+    setGameState(giveUpGame(gameState, Date.now()));
+    setConfirmGiveUp(false);
+    setErrorMessage(null);
+  };
+
+  const getCurrentShareUrl = (): string => {
+    if (!payload || !gameState) return "https://middlewordgame.win/challenge";
     const sharePayload: ChallengePayload = isGameFinished(gameState)
-      ? { ...payload, challenger: summarizeGameForChallenge(gameState) }
-      : { v: 1, seed: payload.seed, difficulty: payload.difficulty, dictionaryVersion: payload.dictionaryVersion };
-    const url = buildChallengeUrl(sharePayload);
-    const ok = await copyToClipboard(url);
+      ? {
+          v: 1,
+          seed: payload.seed,
+          difficulty: payload.difficulty,
+          dictionaryVersion: payload.dictionaryVersion,
+          challenger: summarizeGameForChallenge(gameState),
+        }
+      : {
+          v: 1,
+          seed: payload.seed,
+          difficulty: payload.difficulty,
+          dictionaryVersion: payload.dictionaryVersion,
+        };
+    return buildChallengeUrl(sharePayload);
+  };
+
+  const handleCopyChallengeLink = async () => {
+    const ok = await copyToClipboard(getCurrentShareUrl());
     if (ok) {
       setCopiedLink(true);
       window.setTimeout(() => setCopiedLink(false), 2500);
@@ -168,7 +202,7 @@ export function ChallengeClient() {
     return (
       <div
         role="alert"
-        className="mx-auto max-w-[580px] rounded-2xl border border-[#F5C2C0] bg-[#FEF3F2] p-6 text-center text-sm text-[#7A271A]"
+        className="mx-auto w-full max-w-[1040px] rounded-3xl border border-[#F5C2C0] bg-[#FEF3F2] p-8 text-center text-sm text-[#7A271A]"
       >
         <IconAlert className="mx-auto h-7 w-7 text-[#B42318]" />
         <p className="mt-2 font-semibold">{loadError}</p>
@@ -178,8 +212,10 @@ export function ChallengeClient() {
 
   if (!assets) {
     return (
-      <div className="mx-auto max-w-[580px] rounded-2xl border border-[#D5E1DA] bg-[#F3F6F4] p-6 text-center text-sm text-[#4A6359]">
-        Loading Friend Challenge…
+      <div className="mx-auto w-full max-w-[1040px] rounded-3xl border border-[#D5E1DA] bg-white p-3.5 shadow-sm sm:p-5">
+        <div className="flex min-h-[420px] items-center justify-center rounded-2xl bg-[#F3F6F4] p-6 text-sm text-[#4A6359]">
+          Preparing Friend Challenge stage…
+        </div>
       </div>
     );
   }
@@ -189,26 +225,26 @@ export function ChallengeClient() {
     return (
       <div
         role="alert"
-        className="mx-auto max-w-[580px] rounded-2xl border border-[#E5A447] bg-[#FEF5E7] p-6 text-center"
+        className="mx-auto w-full max-w-[1040px] rounded-3xl border border-[#E5A447] bg-[#FEF5E7] p-8 text-center"
       >
         <IconAlert className="mx-auto h-8 w-8 text-[#7A4B08]" />
-        <h2 className="mt-3 font-[family-name:var(--font-display)] text-xl font-bold text-[#172D24]">
+        <h2 className="mt-3 font-[family-name:var(--font-display)] text-2xl font-bold text-[#172D24]">
           Invalid Challenge Link
         </h2>
         <p className="mt-1.5 text-sm text-[#7A4B08]">
           {invalidReason ?? "This challenge link could not be loaded."}
         </p>
-        <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:justify-center">
+        <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
           <button
             type="button"
             onClick={() => createNewChallenge(assets, "classic")}
-            className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[#267653] px-5 text-sm font-bold text-white"
+            className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[#267653] px-6 text-sm font-bold text-white hover:bg-[#1D5D41]"
           >
             Create a New Challenge
           </button>
           <Link
             href="/"
-            className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[#D5E1DA] bg-white px-5 text-sm font-bold text-[#172D24]"
+            className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[#D5E1DA] bg-white px-6 text-sm font-bold text-[#172D24]"
           >
             Play Daily Challenge
           </Link>
@@ -219,9 +255,22 @@ export function ChallengeClient() {
 
   const finished = isGameFinished(gameState);
   const remainingGuesses = getRemainingGuesses(gameState, puzzle);
+  const totalOpeningCandidates = Math.max(
+    1,
+    assets.dict.countBetween(puzzle.lower, puzzle.upper)
+  );
   const remainingCandidates = finished
     ? 0
     : assets.dict.countBetween(gameState.lower, gameState.upper);
+  const narrowedPct = finished
+    ? 100
+    : Math.max(
+        6,
+        Math.min(
+          100,
+          Math.round(((totalOpeningCandidates - remainingCandidates) / totalOpeningCandidates) * 100)
+        )
+      );
   const elapsedMs = getElapsedMs(gameState, nowMs);
   const canUseHint = !finished && getNextHint(gameState, puzzle) !== null;
   const hintsLeft = Math.max(0, puzzle.maxHints - gameState.hintsUsed);
@@ -231,261 +280,510 @@ export function ChallengeClient() {
     finished && payload.challenger && playerSummary
       ? compareChallengeResults(payload.challenger, playerSummary)
       : null;
+  const activeShareUrl = getCurrentShareUrl();
 
   return (
-    <div className="mx-auto max-w-[580px]">
-      {/* Incoming Challenger Banner */}
-      {payload.challenger ? (
-        <div className="mb-3 rounded-xl border border-[#387AC1]/40 bg-[#EDF5FC] px-4 py-3 text-xs text-[#1D5694]">
-          <strong>Incoming Challenge ({DIFFICULTY_CONFIGS[payload.difficulty].label}):</strong>{" "}
-          Your friend{" "}
-          {payload.challenger.won
-            ? `solved this exact word in ${payload.challenger.guesses}/${puzzle.maxGuesses} guesses (${formatDuration(payload.challenger.elapsedMs)}, ${payload.challenger.hints} hints).`
-            : `could not solve this word in ${puzzle.maxGuesses} guesses.`}{" "}
-          Can you beat their run?
-        </div>
-      ) : (
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#D5E1DA] bg-white p-2.5">
-          <div className="flex gap-1.5">
-            {(["easy", "classic", "hard"] as Difficulty[]).map((diff) => (
-              <button
-                key={diff}
-                type="button"
-                onClick={() => createNewChallenge(assets, diff)}
-                className={`min-h-10 rounded-lg px-3 text-xs font-bold capitalize transition ${
-                  payload.difficulty === diff
-                    ? "bg-[#172D24] text-white"
-                    : "bg-[#F3F6F4] text-[#4A6359] hover:text-[#172D24]"
-                }`}
-              >
-                {diff}
-              </button>
-            ))}
+    <div className="mx-auto w-full max-w-[1040px]">
+      {/* Outer Editorial Stage Frame (aligned with homepage 1040px architecture) */}
+      <div className="rounded-3xl border border-[#D5E1DA] bg-white p-3.5 shadow-sm sm:p-5">
+        {/* Stage Header Strip */}
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1">
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#267653]">
+            <span aria-hidden="true">✦</span>
+            <span>
+              Friend Challenge · {DIFFICULTY_CONFIGS[puzzle.difficulty].label}
+            </span>
           </div>
-          <button
-            type="button"
-            onClick={handleCopyChallengeLink}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-[#267653] px-3 text-xs font-bold text-white transition hover:bg-[#1D5D41]"
-          >
-            {copiedLink ? <IconCheck className="h-3.5 w-3.5" /> : <IconLink className="h-3.5 w-3.5" />}
-            <span>{copiedLink ? "Link Copied!" : "Copy Invite Link"}</span>
-          </button>
-        </div>
-      )}
-
-      {/* Board */}
-      <section className="relative overflow-hidden rounded-2xl border border-[#D5E1DA] bg-[#F3F6F4] p-4 shadow-xs sm:p-6">
-        <ConfettiBurst active={showConfetti} />
-
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D5E1DA] pb-3">
-          <span className="rounded-lg bg-[#172D24] px-2.5 py-1 font-[family-name:var(--font-display)] text-xs font-bold tracking-wide text-white">
-            CHALLENGE · {DIFFICULTY_CONFIGS[puzzle.difficulty].label.toUpperCase()}
-          </span>
-          <div className="flex items-center gap-3 text-xs font-semibold text-[#172D24]">
-            <span className="inline-flex items-center gap-1 text-[#4A6359]">
+          <div className="flex items-center gap-3 text-xs font-semibold text-[#4A6359]">
+            <span className="inline-flex items-center gap-1 tabular-nums">
               <IconClock className="h-3.5 w-3.5" />
-              <span className="tabular-nums">{formatDuration(elapsedMs)}</span>
+              {formatDuration(elapsedMs)}
             </span>
-            <span className="rounded-lg bg-white px-2.5 py-1 tabular-nums">
-              Guesses left: <strong>{remainingGuesses}</strong>/{puzzle.maxGuesses}
+            <span>
+              {DIFFICULTY_CONFIGS[puzzle.difficulty].minCandidates}–
+              {DIFFICULTY_CONFIGS[puzzle.difficulty].maxCandidates} words
             </span>
           </div>
         </div>
 
-        <div className="mt-4 space-y-2.5">
-          <div className="rounded-xl border border-[#D5E1DA] bg-white px-4 py-3 text-center">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-[#1D5694]">
-              Earlier Boundary (A →)
-            </div>
-            <div className="mt-0.5 break-words font-[family-name:var(--font-display)] text-[28px] font-bold text-[#172D24] sm:text-[34px]">
-              {gameState.lower}
+        {/* Incoming Challenger Banner (when opened from a friend's scored link) */}
+        {payload.challenger ? (
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#387AC1]/35 bg-[#EDF5FC] px-4 py-3 text-xs text-[#1D5694] sm:text-sm">
+            <div>
+              <strong>Incoming 1v1 Challenge:</strong> Your friend{" "}
+              {payload.challenger.won
+                ? `solved this exact word in ${payload.challenger.guesses}/${puzzle.maxGuesses} guesses (${formatDuration(payload.challenger.elapsedMs)}, ${payload.challenger.hints} hints).`
+                : `could not solve this word in ${puzzle.maxGuesses} guesses.`}{" "}
+              Can you beat their run?
             </div>
           </div>
+        ) : null}
 
-          <div
-            className={`rounded-xl border-2 px-4 py-3.5 text-center ${
-              gameState.status === "won"
-                ? "border-[#267653] bg-[#E8F5EE]"
-                : gameState.status === "lost"
-                  ? "border-[#B42318]/40 bg-[#FEF3F2]"
-                  : "border-dashed border-[#267653]/50 bg-white/80"
-            }`}
-          >
-            <div className="text-xs font-semibold text-[#267653]">
-              {finished
-                ? gameState.status === "won"
-                  ? "Challenge Solved!"
-                  : "Hidden Word Revealed"
-                : `${remainingCandidates.toLocaleString()} words between`}
-            </div>
-            <div className="mt-1 break-words font-[family-name:var(--font-display)] text-[30px] font-bold text-[#172D24] sm:text-[36px]">
-              {finished ? puzzle.target : "? ? ?"}
-            </div>
-            {gameState.hints.length > 0 ? (
-              <div className="mt-2 flex flex-wrap justify-center gap-1.5">
-                {gameState.hints.map((h) => (
-                  <span
-                    key={h.kind}
-                    className="inline-flex items-center gap-1 rounded-lg border border-[#E5A447] bg-[#FEF5E7] px-2.5 py-1 text-xs font-semibold text-[#7A4B08]"
+        {/* Inner Calm Puzzle Canvas */}
+        <section
+          aria-label="Friend Challenge Middle Word Game board"
+          className="relative flex flex-col justify-center overflow-hidden rounded-2xl bg-[#F3F6F4] px-4 py-6 sm:min-h-[450px] sm:px-10 sm:py-7"
+        >
+          <ConfettiBurst active={showConfetti} />
+
+          {/* Single Compact Control Row: Difficulty · Guesses · Hint · New · Copy Link */}
+          <div className="mx-auto flex w-full max-w-[680px] flex-wrap items-center justify-center gap-2.5">
+            {!payload.challenger ? (
+              <div
+                className="inline-flex rounded-xl border border-[#D5E1DA] bg-[#E9F0EC] p-0.5"
+                role="group"
+                aria-label="Select challenge difficulty"
+              >
+                {(["easy", "classic", "hard"] as Difficulty[]).map((diff) => (
+                  <button
+                    key={diff}
+                    type="button"
+                    onClick={() => createNewChallenge(assets, diff)}
+                    className={`min-h-8 rounded-lg px-3 text-xs font-bold capitalize transition ${
+                      payload.difficulty === diff
+                        ? "bg-white text-[#172D24] shadow-xs"
+                        : "text-[#4A6359] hover:text-[#172D24]"
+                    }`}
                   >
-                    <IconBulb className="h-3.5 w-3.5" />
-                    {h.value}
-                  </span>
+                    {diff}
+                  </button>
                 ))}
               </div>
             ) : null}
-          </div>
 
-          <div className="rounded-xl border border-[#D5E1DA] bg-white px-4 py-3 text-center">
-            <div className="break-words font-[family-name:var(--font-display)] text-[28px] font-bold text-[#172D24] sm:text-[34px]">
-              {gameState.upper}
-            </div>
-            <div className="mt-0.5 text-[11px] font-bold uppercase tracking-wider text-[#7A4B08]">
-              Later Boundary (→ Z)
-            </div>
-          </div>
-        </div>
+            <span
+              className={`inline-flex min-h-9 items-center rounded-xl px-3 text-xs font-bold tabular-nums ${
+                remainingGuesses <= 2 && !finished
+                  ? "bg-[#FEF5E7] text-[#7A4B08]"
+                  : "bg-[#E9F0EC] text-[#172D24]"
+              }`}
+            >
+              {remainingGuesses}/{puzzle.maxGuesses} left
+            </span>
 
-        {!finished ? (
-          <form onSubmit={handleSubmit} className="mt-4" noValidate>
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <input
-                ref={inputRef}
-                type="text"
-                autoComplete="off"
-                autoCapitalize="none"
-                autoCorrect="off"
-                spellCheck={false}
-                value={inputValue}
-                onChange={(e) => {
-                  setInputValue(e.target.value);
-                  if (errorMessage) setErrorMessage(null);
-                }}
-                placeholder="Enter a word"
-                className="min-h-12 w-full flex-1 rounded-xl border border-[#C2D4CA] bg-white px-4 font-medium text-[#172D24]"
-              />
+            {!finished && puzzle.maxHints > 0 ? (
               <button
-                type="submit"
-                className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-xl bg-[#267653] px-6 text-base font-bold text-white hover:bg-[#1D5D41]"
+                type="button"
+                onClick={handleUseHint}
+                disabled={!canUseHint}
+                className={`inline-flex min-h-9 items-center gap-1 rounded-xl border px-3 text-xs font-bold transition ${
+                  canUseHint
+                    ? "border-[#E5A447] bg-[#FEF5E7] text-[#7A4B08] hover:bg-[#FDEBC8]"
+                    : "cursor-not-allowed border-[#D5E1DA] bg-white/60 text-[#7A8F86]"
+                }`}
               >
-                Guess
+                <IconBulb className="h-3.5 w-3.5" />
+                <span>{hintsLeft > 0 ? `Hint (${hintsLeft})` : "No hints"}</span>
               </button>
-            </div>
-            {errorMessage ? (
-              <p role="alert" className="mt-2 rounded-lg bg-[#FEF3F2] px-3 py-2 text-sm text-[#B42318]">
-                {errorMessage}
-              </p>
+            ) : !finished ? (
+              <span className="inline-flex min-h-9 items-center rounded-xl bg-white/80 px-2.5 text-xs font-semibold text-[#4A6359]">
+                No hints
+              </span>
             ) : null}
-            <div className="mt-3 flex items-center justify-between gap-2">
-              {puzzle.maxHints > 0 ? (
+
+            <button
+              type="button"
+              onClick={handleCopyChallengeLink}
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-[#267653] px-3.5 text-xs font-bold text-white transition hover:bg-[#1D5D41]"
+            >
+              {copiedLink ? <IconCheck className="h-3.5 w-3.5" /> : <IconLink className="h-3.5 w-3.5" />}
+              <span>
+                {copiedLink
+                  ? "Link Copied!"
+                  : finished
+                    ? "Copy Link + Score"
+                    : "Copy Invite Link"}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => createNewChallenge(assets, payload.difficulty)}
+              aria-label="Generate new challenge"
+              className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-[#D5E1DA] bg-white px-2.5 text-xs font-bold text-[#172D24] transition hover:border-[#267653] hover:text-[#267653]"
+            >
+              <IconRefresh className="h-3.5 w-3.5" />
+              <span>New</span>
+            </button>
+          </div>
+
+          {!payload.challenger && !finished ? (
+            <p className="mx-auto mt-2.5 max-w-[640px] text-center text-xs text-[#4A6359]">
+              Play first to attach your score to the link, or copy the invite link right away to
+              race together—answers are never revealed in the URL.
+            </p>
+          ) : null}
+
+          {/* Center Puzzle Track: Earlier → Input / Answer → Later */}
+          <div className="mx-auto mt-4 w-full max-w-[640px] space-y-3">
+            {/* Earlier Boundary Card */}
+            <div className="overflow-hidden rounded-2xl border border-[#D5E1DA] bg-white shadow-xs">
+              <div className="h-1.5 w-full bg-[#E9F0EC]">
+                <div
+                  className="h-full rounded-r-full bg-[#387AC1] transition-all duration-300"
+                  style={{ width: `${narrowedPct}%` }}
+                />
+              </div>
+              <div className="flex items-center justify-between gap-3 px-6 py-3.5 sm:py-4">
+                <div className="min-w-0">
+                  <div className="break-words font-[family-name:var(--font-display)] text-[25px] font-bold uppercase leading-tight tracking-tight text-[#172D24] sm:text-[32px]">
+                    {gameState.lower}
+                  </div>
+                </div>
+                <span className="shrink-0 rounded-md bg-[#EDF5FC] px-3 py-1 text-xs font-bold text-[#1D5694]">
+                  before
+                </span>
+              </div>
+            </div>
+
+            {/* Middle Slot: Inline Input or Revealed Answer */}
+            {!finished ? (
+              <form onSubmit={handleSubmit} noValidate>
+                <label htmlFor="challenge-guess-input" className="sr-only">
+                  Enter a word between {gameState.lower} and {gameState.upper}
+                </label>
+                <div className="relative flex items-center rounded-2xl border-2 border-[#267653] bg-white p-1.5 shadow-sm focus-within:ring-4 focus-within:ring-[#267653]/15">
+                  <input
+                    ref={inputRef}
+                    id="challenge-guess-input"
+                    type="text"
+                    inputMode="text"
+                    autoComplete="off"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    value={inputValue}
+                    onChange={(e) => {
+                      setInputValue(e.target.value);
+                      if (errorMessage) setErrorMessage(null);
+                    }}
+                    placeholder="Guess the middle word"
+                    className="min-h-[52px] w-full flex-1 bg-transparent px-4 text-lg font-semibold text-[#172D24] placeholder:font-normal placeholder:text-[#6B8278] focus:outline-none focus-visible:outline-none sm:text-[19px]"
+                  />
+                  <button
+                    type="submit"
+                    aria-label="Submit guess"
+                    className="inline-flex h-12 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#267653] px-5 text-[15px] font-bold text-white transition hover:bg-[#1D5D41] active:scale-[0.98]"
+                  >
+                    <span>Guess</span>
+                    <IconArrowRight className="h-4 w-4" />
+                  </button>
+                </div>
+
+                <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-[#4A6359]">
+                  <span className="font-semibold tabular-nums">
+                    {remainingCandidates.toLocaleString()}{" "}
+                    {remainingCandidates === 1 ? "word" : "words"} between
+                  </span>
+                  {gameState.hints.length > 0 ? (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {gameState.hints.map((h) => (
+                        <span
+                          key={h.kind}
+                          className="inline-flex items-center gap-1 rounded-md border border-[#E5A447] bg-[#FEF5E7] px-2 py-0.5 text-[11px] font-bold text-[#7A4B08]"
+                        >
+                          <IconBulb className="h-3 w-3" />
+                          <span>{h.value}</span>
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <span>Spoiler-free seeded puzzle</span>
+                  )}
+                </div>
+
+                {errorMessage ? (
+                  <p
+                    role="alert"
+                    className="mt-2 flex items-center gap-1.5 rounded-xl bg-[#FEF3F2] px-3.5 py-2 text-sm font-semibold text-[#B42318]"
+                  >
+                    <IconAlert className="h-4 w-4 shrink-0" />
+                    <span>{errorMessage}</span>
+                  </p>
+                ) : null}
+              </form>
+            ) : (
+              <div
+                className={`rounded-2xl border-2 px-5 py-3.5 text-center shadow-xs ${
+                  gameState.status === "won"
+                    ? "border-[#267653] bg-[#E8F5EE]"
+                    : "border-[#B42318]/40 bg-[#FEF3F2]"
+                }`}
+              >
+                <div className="text-xs font-bold uppercase tracking-wider">
+                  {gameState.status === "won" ? (
+                    <span className="inline-flex items-center gap-1 text-[#267653]">
+                      <IconCheck className="h-4 w-4" />
+                      <span>Challenge Solved!</span>
+                    </span>
+                  ) : (
+                    <span className="text-[#B42318]">Hidden Word Revealed</span>
+                  )}
+                </div>
+                <div className="mt-0.5 break-words font-[family-name:var(--font-display)] text-[30px] font-bold uppercase tracking-tight text-[#172D24] sm:text-[36px]">
+                  {puzzle.target}
+                </div>
+              </div>
+            )}
+
+            {/* Later Boundary Card */}
+            <div className="overflow-hidden rounded-2xl border border-[#D5E1DA] bg-white shadow-xs">
+              <div className="h-1.5 w-full bg-[#E9F0EC]">
+                <div
+                  className="h-full rounded-r-full bg-[#267653] transition-all duration-300"
+                  style={{ width: `${narrowedPct}%` }}
+                />
+              </div>
+              <div className="flex items-center justify-between gap-3 px-6 py-3.5 sm:py-4">
+                <div className="min-w-0">
+                  <div className="break-words font-[family-name:var(--font-display)] text-[25px] font-bold uppercase leading-tight tracking-tight text-[#172D24] sm:text-[32px]">
+                    {gameState.upper}
+                  </div>
+                </div>
+                <span className="shrink-0 rounded-md bg-[#FEF5E7] px-3 py-1 text-xs font-bold text-[#7A4B08]">
+                  after
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Result & Head-to-Head Comparison Panel */}
+          {finished ? (
+            <div className="mx-auto mt-4 w-full max-w-[640px] space-y-4 rounded-2xl border border-[#D5E1DA] bg-white p-5">
+              {comparison && payload.challenger && playerSummary ? (
+                <div
+                  className={`rounded-xl border p-4 ${
+                    comparison.outcome === "player_won"
+                      ? "border-[#267653]/35 bg-[#E8F5EE]"
+                      : comparison.outcome === "challenger_won"
+                        ? "border-[#E5A447]/45 bg-[#FEF5E7]"
+                        : "border-[#D5E1DA] bg-[#F3F6F4]"
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="font-[family-name:var(--font-display)] text-lg font-bold text-[#172D24]">
+                      {comparison.outcome === "player_won"
+                        ? "You Won the 1v1 Challenge!"
+                        : comparison.outcome === "challenger_won"
+                          ? "Challenger Wins This Round"
+                          : "It's an Exact Tie!"}
+                    </h2>
+                    <span className="rounded-md bg-white px-2.5 py-0.5 text-xs font-bold text-[#267653]">
+                      1v1 Result
+                    </span>
+                  </div>
+                  <p className="mt-1 text-sm text-[#4A6359]">{comparison.reason}</p>
+
+                  <div className="mt-3 grid grid-cols-2 gap-2.5 text-xs">
+                    <div className="rounded-xl bg-white p-3">
+                      <div className="font-bold uppercase tracking-wider text-[#267653]">You</div>
+                      <div className="mt-1 text-sm font-bold text-[#172D24]">
+                        {playerSummary.won ? `${playerSummary.guesses}/${puzzle.maxGuesses}` : "Missed"}
+                      </div>
+                      <div className="mt-0.5 text-[#4A6359]">
+                        {formatDuration(playerSummary.elapsedMs)} · {playerSummary.hints} hints
+                      </div>
+                    </div>
+                    <div className="rounded-xl bg-white p-3">
+                      <div className="font-bold uppercase tracking-wider text-[#4A6359]">
+                        Challenger
+                      </div>
+                      <div className="mt-1 text-sm font-bold text-[#172D24]">
+                        {payload.challenger.won
+                          ? `${payload.challenger.guesses}/${puzzle.maxGuesses}`
+                          : "Missed"}
+                      </div>
+                      <div className="mt-0.5 text-[#4A6359]">
+                        {formatDuration(payload.challenger.elapsedMs)} · {payload.challenger.hints}{" "}
+                        hints
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div>
+                  <h2 className="font-[family-name:var(--font-display)] text-xl font-bold text-[#172D24]">
+                    {gameState.status === "won"
+                      ? `Solved in ${gameState.guesses.length}/${puzzle.maxGuesses} guesses!`
+                      : "Round finished"}
+                  </h2>
+                  <p className="mt-0.5 text-sm text-[#4A6359]">
+                    Share your scored link below—your friend gets the exact same board to try and
+                    beat your run.
+                  </p>
+                </div>
+              )}
+
+              <div className="flex flex-col gap-2 sm:flex-row">
                 <button
                   type="button"
-                  onClick={handleUseHint}
-                  disabled={!canUseHint}
-                  className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#E5A447] bg-[#FEF5E7] px-3 text-xs font-semibold text-[#7A4B08] disabled:opacity-50"
+                  onClick={() => setShareModalOpen(true)}
+                  className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-[#267653] px-4 text-sm font-bold text-white transition hover:bg-[#1D5D41]"
                 >
-                  <IconBulb className="h-4 w-4" />
-                  <span>{hintsLeft > 0 ? `Hint (${hintsLeft} left)` : "No hints left"}</span>
+                  <IconShare className="h-4 w-4" />
+                  <span>Share Challenge &amp; Card</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (downloadShareCardPng(gameState, puzzle)) {
+                      setImageSaved(true);
+                      window.setTimeout(() => setImageSaved(false), 2000);
+                    }
+                  }}
+                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[#D5E1DA] bg-[#F3F6F4] px-4 text-sm font-bold text-[#172D24] transition hover:border-[#267653]"
+                >
+                  {imageSaved ? (
+                    <IconCheck className="h-4 w-4 text-[#267653]" />
+                  ) : (
+                    <IconDownload className="h-4 w-4" />
+                  )}
+                  <span>{imageSaved ? "Saved PNG" : "Score Card"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => createNewChallenge(assets, payload.difficulty)}
+                  className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-[#172D24] bg-white px-4 text-sm font-bold text-[#172D24] transition hover:bg-[#F3F6F4]"
+                >
+                  <IconRefresh className="h-4 w-4" />
+                  <span>{payload.challenger ? "Rematch New Word" : "New Challenge"}</span>
+                </button>
+              </div>
+            </div>
+          ) : null}
+
+          {/* Canvas Bottom Interior Corners: Give up & Share */}
+          <div className="mx-auto mt-4 flex w-full max-w-[640px] flex-wrap items-center justify-between gap-3 text-xs font-semibold">
+            {!finished ? (
+              !confirmGiveUp ? (
+                <button
+                  type="button"
+                  onClick={() => setConfirmGiveUp(true)}
+                  className="text-[#4A6359] underline-offset-4 transition hover:text-[#B42318] hover:underline"
+                >
+                  Give up
                 </button>
               ) : (
-                <span className="text-xs text-[#4A6359]">Hard challenge: no hints</span>
-              )}
-              <span className="text-xs text-[#4A6359]">Link never reveals the answer</span>
-            </div>
-          </form>
-        ) : (
-          <div className="mt-4 space-y-4 rounded-xl border border-[#D5E1DA] bg-white p-4 sm:p-5">
-            {/* Head-to-Head Comparison */}
-            {comparison && payload.challenger && playerSummary ? (
-              <div className="rounded-xl border border-[#267653]/30 bg-[#E8F5EE] p-4">
-                <div className="font-[family-name:var(--font-display)] text-lg font-bold text-[#172D24]">
-                  {comparison.outcome === "player_won"
-                    ? "You Won the Challenge!"
-                    : comparison.outcome === "challenger_won"
-                      ? "Challenger Wins This Round"
-                      : "It's a Tie!"}
+                <div className="flex items-center gap-2">
+                  <span className="text-[#B42318]">Reveal answer?</span>
+                  <button
+                    type="button"
+                    onClick={handleConfirmGiveUp}
+                    className="rounded-lg bg-[#B42318] px-2.5 py-1 font-bold text-white hover:bg-[#912018]"
+                  >
+                    Yes, reveal
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmGiveUp(false)}
+                    className="rounded-lg border border-[#D5E1DA] bg-white px-2.5 py-1 text-[#172D24]"
+                  >
+                    Cancel
+                  </button>
                 </div>
-                <p className="mt-0.5 text-sm text-[#4A6359]">{comparison.reason}</p>
-                <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
-                  <div className="rounded-lg bg-white p-2.5">
-                    <div className="font-bold text-[#4A6359]">You</div>
-                    <div className="mt-1 font-semibold text-[#172D24]">
-                      {playerSummary.won ? `${playerSummary.guesses}/${puzzle.maxGuesses}` : "Missed"} ·{" "}
-                      {formatDuration(playerSummary.elapsedMs)} · {playerSummary.hints} hints
-                    </div>
-                  </div>
-                  <div className="rounded-lg bg-white p-2.5">
-                    <div className="font-bold text-[#4A6359]">Challenger</div>
-                    <div className="mt-1 font-semibold text-[#172D24]">
-                      {payload.challenger.won
-                        ? `${payload.challenger.guesses}/${puzzle.maxGuesses}`
-                        : "Missed"}{" "}
-                      · {formatDuration(payload.challenger.elapsedMs)} · {payload.challenger.hints}{" "}
-                      hints
-                    </div>
-                  </div>
-                </div>
-                <p className="mt-2 text-[11px] text-[#4A6359]">
-                  Client-side comparison for friendly play.
-                </p>
-              </div>
-            ) : null}
+              )
+            ) : (
+              <span className="text-[#4A6359]">1v1 round complete</span>
+            )}
 
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <button
-                type="button"
-                onClick={handleCopyChallengeLink}
-                className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-[#267653] px-4 text-sm font-bold text-white hover:bg-[#1D5D41]"
-              >
-                {copiedLink ? <IconCheck className="h-4 w-4" /> : <IconLink className="h-4 w-4" />}
-                <span>{copiedLink ? "Challenge Link Copied!" : "Copy Challenge Link With Your Score"}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => createNewChallenge(assets, payload.difficulty)}
-                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[#172D24] bg-white px-4 text-sm font-bold text-[#172D24]"
-              >
-                <IconRefresh className="h-4 w-4" />
-                <span>New Challenge</span>
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => setShareModalOpen(true)}
+              className="text-[#267653] underline-offset-4 transition hover:underline"
+            >
+              Share to WhatsApp, X &amp; more →
+            </button>
           </div>
-        )}
 
-        {gameState.guesses.length > 0 ? (
-          <ol className="mt-4 space-y-2 border-t border-[#D5E1DA] pt-4">
-            {[...gameState.guesses].reverse().map((entry, idx) => {
-              const num = gameState.guesses.length - idx;
-              return (
-                <li
-                  key={`${entry.word}-${num}`}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E5EDE8] bg-white px-3.5 py-2"
-                >
-                  <span className="font-[family-name:var(--font-display)] font-bold text-[#172D24]">
-                    {num}. {entry.word}
-                  </span>
-                  <div className="flex items-center gap-2 text-xs font-bold">
-                    {entry.direction !== "exact" ? (
-                      <span className="text-[#4A6359] tabular-nums">{entry.distance} away</span>
-                    ) : null}
-                    {entry.direction === "exact" ? (
-                      <span className="rounded-lg bg-[#267653] px-2 py-0.5 text-white">Exact</span>
-                    ) : entry.direction === "later" ? (
-                      <span className="inline-flex items-center gap-1 rounded-lg bg-[#EDF5FC] px-2 py-0.5 text-[#1D5694]">
-                        <IconArrowDown className="h-3 w-3" /> Later
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 rounded-lg bg-[#FEF5E7] px-2 py-0.5 text-[#7A4B08]">
-                        <IconArrowUp className="h-3 w-3" /> Earlier
-                      </span>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
-        ) : null}
-      </section>
+          {/* Scrollable Guess History */}
+          {gameState.guesses.length > 0 ? (
+            <div className="mx-auto mt-3.5 w-full max-w-[640px] border-t border-[#D5E1DA] pt-3">
+              <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-[#4A6359]">
+                <span>Guess History ({gameState.guesses.length})</span>
+                <span>Dictionary Distance</span>
+              </div>
+              <ol className="mt-2 max-h-[140px] space-y-1.5 overflow-y-auto pr-0.5">
+                {[...gameState.guesses].reverse().map((entry, idx) => {
+                  const num = gameState.guesses.length - idx;
+                  return (
+                    <li
+                      key={`${entry.word}-${num}`}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E5EDE8] bg-white px-4 py-2"
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-[#F3F6F4] text-xs font-bold text-[#4A6359]">
+                          {num}
+                        </span>
+                        <span className="font-[family-name:var(--font-display)] font-bold text-[#172D24]">
+                          {entry.word}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2 text-xs font-bold">
+                        {entry.direction !== "exact" ? (
+                          <span className="text-[#4A6359] tabular-nums">
+                            {entry.distance.toLocaleString()} away
+                          </span>
+                        ) : null}
+                        {entry.direction === "exact" ? (
+                          <span className="rounded-lg bg-[#267653] px-2.5 py-1 text-white">
+                            Exact match
+                          </span>
+                        ) : entry.direction === "later" ? (
+                          <span className="inline-flex items-center gap-1 rounded-lg bg-[#EDF5FC] px-2.5 py-1 text-[#1D5694]">
+                            <IconArrowDown className="h-3.5 w-3.5" /> Answer is later
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 rounded-lg bg-[#FEF5E7] px-2.5 py-1 text-[#7A4B08]">
+                            <IconArrowUp className="h-3.5 w-3.5" /> Answer is earlier
+                          </span>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
+          ) : null}
+        </section>
+
+        {/* Bottom Utility Bar */}
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 px-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShareModalOpen(true)}
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[#D5E1DA] bg-white px-3 text-xs font-bold text-[#172D24] transition hover:border-[#267653]"
+            >
+              <IconShare className="h-4 w-4" />
+              <span>Share</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleCopyChallengeLink}
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[#D5E1DA] bg-white px-3 text-xs font-bold text-[#172D24] transition hover:border-[#267653]"
+            >
+              {copiedLink ? (
+                <IconCheck className="h-4 w-4 text-[#267653]" />
+              ) : (
+                <IconLink className="h-4 w-4" />
+              )}
+              <span>{copiedLink ? "Link Copied!" : "Copy Challenge URL"}</span>
+            </button>
+          </div>
+
+          <span className="text-xs text-[#4A6359]">
+            Deterministic seed · No sign-up required
+          </span>
+        </div>
+      </div>
+
+      <ShareModal
+        open={shareModalOpen}
+        onClose={() => setShareModalOpen(false)}
+        gameState={gameState}
+        puzzle={puzzle}
+        customShareUrl={activeShareUrl}
+      />
     </div>
   );
 }
