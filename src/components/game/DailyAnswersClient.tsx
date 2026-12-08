@@ -6,6 +6,11 @@ import { DAILY_EPOCH_UTC } from "@/lib/types";
 import { loadGameAssets, resolveDailyPuzzle, type LoadedGameAssets } from "@/lib/dictionary/loader";
 import { getMsUntilNextUtcMidnight, getUtcDateString } from "@/lib/puzzle-generator";
 import { formatCountdown } from "@/lib/share";
+import {
+  getBrowserStorage,
+  readDateCompletionStatus,
+  type ArchiveStatusSummary,
+} from "@/lib/storage";
 import { IconAlert, IconBulb, IconCheck, IconClock } from "./Icons";
 
 function getRecentDatesUtc(epochUtc: string, todayUtc: string, limit: number = 14): string[] {
@@ -47,14 +52,26 @@ function useDailyAssets() {
 
 /**
  * Above-the-fold 1040px Editorial Stage for Today's Spoiler-Protected Answer.
- * Mirrors DailyHintsClient and MiddleWordBoard outer frame width & rhythm.
+ * Checks localStorage Daily play status before revealing:
+ * - Already finished today (won/lost): reveals in 1 click.
+ * - Unplayed or in-progress: shows a gentle 2-step confirmation nudging the player
+ *   to play or try hints first, while still allowing direct reveal for search visitors.
  */
 export function DailyAnswersClient() {
   const { assets, error } = useDailyAssets();
-  const [revealToday, setRevealToday] = useState(false);
+  const [revealStep, setRevealStep] = useState<"locked" | "confirm" | "revealed">("locked");
+  const [todayStatus, setTodayStatus] = useState<ArchiveStatusSummary>({
+    status: "unplayed",
+    guesses: 0,
+  });
   const [countdownMs, setCountdownMs] = useState<number>(() => getMsUntilNextUtcMidnight(new Date()));
 
   const todayUtc = useMemo(() => getUtcDateString(new Date()), []);
+
+  useEffect(() => {
+    const storage = getBrowserStorage();
+    setTodayStatus(readDateCompletionStatus(storage, todayUtc));
+  }, [todayUtc]);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -88,6 +105,32 @@ export function DailyAnswersClient() {
   const todayPuzzle = resolveDailyPuzzle(assets, todayUtc);
   const todayCandidates = assets.dict.countBetween(todayPuzzle.lower, todayPuzzle.upper);
   const todayVowels = countVowels(todayPuzzle.target);
+  const isFinishedToday = todayStatus.status === "won" || todayStatus.status === "lost";
+  const isInProgressToday = todayStatus.status === "playing" && todayStatus.guesses > 0;
+
+  const handlePrimaryRevealClick = () => {
+    if (isFinishedToday) {
+      setRevealStep("revealed");
+    } else {
+      setRevealStep("confirm");
+    }
+  };
+
+  const statusBadgeText =
+    revealStep === "revealed"
+      ? "Revealed"
+      : isFinishedToday
+        ? todayStatus.status === "won"
+          ? `Solved (${todayStatus.guesses}/10)`
+          : "Finished Today"
+        : isInProgressToday
+          ? `In Progress (${todayStatus.guesses}/10)`
+          : "Spoiler Safe";
+
+  const statusBadgeClass =
+    isFinishedToday && revealStep !== "revealed"
+      ? "bg-[#E8F5EE] text-[#267653]"
+      : "bg-[#FEF5E7] text-[#7A4B08]";
 
   return (
     <div className="mx-auto w-full max-w-[1040px]">
@@ -137,14 +180,16 @@ export function DailyAnswersClient() {
                 <span className="font-mono text-xs font-semibold text-[#4A6359]">
                   {todayCandidates.toLocaleString()} words
                 </span>
-                <span className="rounded-full bg-[#FEF5E7] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#7A4B08]">
-                  {revealToday ? "Revealed" : "Spoiler Safe"}
+                <span
+                  className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider ${statusBadgeClass}`}
+                >
+                  {statusBadgeText}
                 </span>
               </div>
             </div>
 
             {/* Answer Focal Area */}
-            {revealToday ? (
+            {revealStep === "revealed" ? (
               <div className="bg-[#E8F5EE]/50 px-5 py-8 text-center sm:px-8 sm:py-10">
                 <div className="inline-flex items-center gap-1.5 rounded-full bg-[#267653] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-white">
                   <IconCheck className="h-3.5 w-3.5" />
@@ -162,7 +207,7 @@ export function DailyAnswersClient() {
                 <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
                   <button
                     type="button"
-                    onClick={() => setRevealToday(false)}
+                    onClick={() => setRevealStep("locked")}
                     className="inline-flex min-h-11 items-center rounded-xl border border-[#D5E1DA] bg-white px-5 text-xs font-bold text-[#4A6359] transition hover:border-[#172D24] hover:text-[#172D24]"
                   >
                     Hide Answer
@@ -175,22 +220,76 @@ export function DailyAnswersClient() {
                   </Link>
                 </div>
               </div>
+            ) : revealStep === "confirm" ? (
+              <div className="bg-[#FEF5E7]/55 px-5 py-8 text-center sm:px-8 sm:py-10">
+                <p className="font-mono text-xs font-bold uppercase tracking-wider text-[#7A4B08]">
+                  Spoiler Check · Local Progress Detected
+                </p>
+                <h2 className="mt-2 font-[family-name:var(--font-display)] text-2xl font-bold text-[#172D24]">
+                  {isInProgressToday
+                    ? `You're on guess ${todayStatus.guesses}/10 of today's Daily`
+                    : "You haven't tried today's Daily yet"}
+                </h2>
+                <p className="mx-auto mt-2 max-w-[480px] text-sm leading-relaxed text-[#4A6359]">
+                  {isInProgressToday
+                    ? "Want to finish your live board or grab one spoiler-free clue before revealing the full answer?"
+                    : "Give today's puzzle a quick shot—or check a gentle hint first—before spoiling the hidden word."}
+                </p>
+
+                <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
+                  <Link
+                    href="/"
+                    className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#267653] px-5 text-sm font-bold text-white shadow-xs transition hover:bg-[#1D5D41]"
+                  >
+                    {isInProgressToday ? "Resume Today's Board →" : "Play Today's Daily →"}
+                  </Link>
+                  <Link
+                    href="/hints"
+                    className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-[#D5E1DA] bg-white px-4 text-sm font-bold text-[#172D24] transition hover:border-[#267653]"
+                  >
+                    <IconBulb className="h-4 w-4 text-[#7A4B08]" />
+                    <span>Try Hints First</span>
+                  </Link>
+                </div>
+
+                <div className="mt-4 flex items-center justify-center gap-4 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => setRevealStep("revealed")}
+                    className="font-bold text-[#7A4B08] underline underline-offset-4 transition hover:text-[#172D24]"
+                  >
+                    Reveal Answer Anyway
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setRevealStep("locked")}
+                    className="font-semibold text-[#4A6359] hover:text-[#172D24]"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
             ) : (
               <div className="px-5 py-8 text-center sm:px-8 sm:py-10">
                 <p className="font-[family-name:var(--font-display)] text-2xl font-bold tracking-[0.22em] text-[#B8C7BF] select-none sm:text-3xl">
                   • • • • • •
                 </p>
-                <p className="mx-auto mt-3 max-w-[440px] text-sm leading-relaxed text-[#4A6359]">
-                  Hidden by default so checking yesterday&apos;s puzzle never spoils your active
-                  Daily streak.
+                <p className="mx-auto mt-3 max-w-[460px] text-sm leading-relaxed text-[#4A6359]">
+                  {isFinishedToday
+                    ? `You already completed today's Daily (${todayStatus.status === "won" ? `solved in ${todayStatus.guesses}/10 guesses` : "round finished"}). Click below to view the solution.`
+                    : isInProgressToday
+                      ? `You have an active Daily board (${todayStatus.guesses}/10 guesses used). Today's answer stays locked until you confirm.`
+                      : "Hidden by default so checking yesterday's puzzle never spoils your active Daily streak."}
                 </p>
                 <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
                   <button
                     type="button"
-                    onClick={() => setRevealToday(true)}
+                    onClick={handlePrimaryRevealClick}
                     className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[#267653] px-6 text-sm font-bold text-white shadow-xs transition hover:bg-[#1D5D41]"
                   >
-                    Reveal Today&apos;s Answer (Spoiler)
+                    {isFinishedToday
+                      ? "Show Today's Answer"
+                      : "Reveal Today's Answer (Spoiler)"}
                   </button>
                   <Link
                     href="/hints"
